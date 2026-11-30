@@ -2860,18 +2860,36 @@ function QC_confirmarTransferencia332(opcoes) {
       // Limpeza unica dos dados de teste apos corte financeiro servidor.
       if(estado.ambiente==='REAL_PENDENTE' && estado.testesEncerrados===true &&
          localStorage.getItem('QC_V2_TESTE_LIMPO_377_'+id)!=='SIM') {
-        const nomes=['QC_FICHAS_ASSINADAS_V2_'+id,
+        // O corte ja foi CONFIRMADO pelo servidor. Apagar SOMENTE os dados
+        // FINANCEIROS de teste desta carteira, preservando login e identidade.
+        const nomes=[
+          'QC_FICHAS_ASSINADAS_V1_'+id,
+          'QC_FICHAS_CEGAS_PENDENTES_V1_'+id,
+          'QC_DOACAO_PENDENTE_V1_'+id,
+          'QC_TRANSFERENCIA_ENVIO_V1_'+id,
+          'QC_TRANSFERENCIA_RESGATE_V1_'+id,
+          'QC_FICHAS_ASSINADAS_V2_'+id,
           'QC_FICHAS_CEGAS_PENDENTES_V2_'+id,
           'QC_DOACAO_PENDENTE_V2_'+id,
           'QC_TRANSFERENCIA_ENVIO_V2_'+id,
-          'QC_TRANSFERENCIA_RESGATE_V2_'+id];
-        for(const k of nomes)localStorage.removeItem(k);
-        const prefixo='QC_RESGATE_LOCAL_V2_'+id+'_';
+          'QC_TRANSFERENCIA_RESGATE_V2_'+id,
+          'QC_HISTORICO_LOCAL_V1_'+id,
+          'QC_MIGRACAO_SENHA_291_'+id,
+          'QC_CARTEIRA_TESTE',
+          'QC_LOTE_CEGAS_PENDENTES_V2'
+        ];
+        const prefixos=[
+          'QC_RESGATE_LOCAL_V1_'+id+'_',
+          'QC_RESGATE_LOCAL_V2_'+id+'_'
+        ];
         const extras=[];
         for(let i=0;i<localStorage.length;i++){
-          const k=localStorage.key(i);if(k&&k.startsWith(prefixo))extras.push(k);
+          const k=localStorage.key(i);
+          if(k && prefixos.some(p=>k.startsWith(p)))extras.push(k);
         }
-        extras.forEach(k=>localStorage.removeItem(k));
+        nomes.concat(extras).forEach(k=>localStorage.removeItem(k));
+        // Preserva QC_ID_CARTEIRA, QC_NOME_CARTEIRA, senha/sessao,
+        // e as chaves de acesso do PWA.
         localStorage.setItem('QC_V2_TESTE_LIMPO_377_'+id,'SIM');
       }
       memorizarSenha265(segredo,{id,token});
