@@ -119,7 +119,7 @@
     const resposta = await http.json();
     if (!resposta || !["DISPONIVEL", "GASTA"].includes(resposta.status)) {
       throw Error(resposta?.mensagem || resposta?.status ||
-        "Nao foi possivel conferir o gasto da ficha no servidor.");
+        "Não foi possível conferir o uso da ficha no servidor.");
     }
     if (Number(resposta.valor) !== ficha.valor) {
       throw Error("Valor da ficha diferente do cadastro do servidor.");
@@ -132,7 +132,7 @@
   // uma vez por lote. Falha = saldo indisponivel, nunca disponibilidade
   // presumida. Mantem consultarFicha263 para restauracao/backup.
   async function consultarFichasLote361(fichas) {
-    if (!Array.isArray(fichas)) throw Error("Lote de fichas invalido.");
+    if (!Array.isArray(fichas)) throw Error("Lote de fichas inválido.");
     if (!fichas.length) return [];
     const estados = [];
     for (let inicio = 0; inicio < fichas.length; inicio += 20) {
@@ -157,13 +157,13 @@
           !Array.isArray(retorno.resultados) ||
           retorno.resultados.length !== parte.length) {
         throw Error(retorno?.mensagem ||
-          "Servidor nao confirmou todas as fichas do lote.");
+          "O servidor não confirmou todas as fichas do lote.");
       }
       for (let i = 0; i < parte.length; i++) {
         const r = retorno.resultados[i];
         if (!r || !["DISPONIVEL","GASTA"].includes(r.status) ||
             Number(r.valor) !== parte[i].valor) {
-          throw Error("Resposta de conferencia de ficha divergente.");
+          throw Error("Resposta de conferência da ficha divergente.");
         }
         estados.push(r.status);
       }
@@ -184,7 +184,7 @@
     const registros = JSON.parse(original || "{}");
     if (!registros || typeof registros !== "object" ||
         Array.isArray(registros)) {
-      throw Error("Armazenamento das fichas V2 invalido.");
+      throw Error("Armazenamento das fichas inválido.");
     }
     return {original, registros:Object.entries(registros)};
   }
@@ -212,7 +212,7 @@
       QC_exibirV2365();
       return;
     }
-    memoriaV2365 = {id, token, erro:"Conferencia em andamento"};
+    memoriaV2365 = {id, token, erro:"Conferência em andamento"};
     QC_exibirV2365();
     try {
       const conferidas = await QC_emParalelo343(
@@ -223,12 +223,12 @@
               ![1, 2, 5, 10, 50].includes(valor) ||
               ficha.idChave !== "QC-" + valor + "-V2" ||
               !/^[0-9a-f]{1024}$/i.test(String(ficha.assinaturaHex || ""))) {
-            throw Error("Ficha V2 local invalida.");
+            throw Error("Ficha local inválida.");
           }
           const mensagemHex = String(ficha.mensagemHex || "").toLowerCase();
           const bytes = deHex(mensagemHex);
           if (bytes.length < 32 || bytes.length > 512) {
-            throw Error("Mensagem V2 fora do tamanho permitido.");
+            throw Error("Mensagem da ficha fora do tamanho permitido.");
           }
           const texto = new TextDecoder("utf-8", {fatal:true})
             .decode(bytes.subarray(32));
@@ -236,7 +236,7 @@
             .exec(texto);
           if (!partes || Number(partes[1]) !== valor ||
               partes[2].toUpperCase() !== ficha.idChave) {
-            throw Error("Conteudo V2 inconsistente.");
+            throw Error("Conteúdo da ficha inconsistente.");
           }
           return {chaveRegistro, valor, idChave:ficha.idChave,
             mensagemHex, assinaturaHex:String(ficha.assinaturaHex).toLowerCase()};
@@ -245,7 +245,7 @@
       const mensagens = new Set();
       for (const ficha of conferidas) {
         if (mensagens.has(ficha.mensagemHex)) {
-          throw Error("Ficha V2 repetida no armazenamento local.");
+          throw Error("Ficha duplicada no armazenamento local.");
         }
         mensagens.add(ficha.mensagemHex);
       }
@@ -263,20 +263,20 @@
             }))
           })
         });
-        if (!http.ok) throw Error("Consulta V2 indisponivel (HTTP " +
+        if (!http.ok) throw Error("Consulta das fichas indisponível (HTTP " +
           http.status + ").");
         const retorno=await http.json();
         if (!retorno || retorno.status!=="OK" || retorno.versao!=="V2" ||
             typeof retorno.operacoesLiberadas!=="boolean" ||
             !Array.isArray(retorno.resultados) ||
             retorno.resultados.length!==parte.length) {
-          throw Error(retorno?.mensagem || "Conferencia V2 nao autorizada.");
+          throw Error(retorno?.mensagem || "Conferência das fichas não autorizada.");
         }
         for (let j=0;j<parte.length;j++) {
           const situacao=retorno.resultados[j];
           if (!situacao || !["GASTA","DISPONIVEL"].includes(situacao.status) ||
               situacao.valor!==parte[j].valor) {
-            throw Error("Resposta V2 divergente.");
+            throw Error("Resposta do servidor divergente.");
           }
           estados.push(situacao.status);
         }
@@ -284,7 +284,7 @@
       const agora=dadosDaSessao();
       if (agora.id!==id || agora.token!==token ||
           localStorage.getItem("QC_FICHAS_ASSINADAS_V2_"+id)!==dados.original) {
-        throw Error("Carteira V2 alterada durante a conferencia.");
+        throw Error("Carteira alterada durante a conferência.");
       }
       const disponiveis=conferidas.filter((_,i)=>estados[i]==="DISPONIVEL");
       // PASSO 366: conservar apenas na memoria da sessao a lista V2
@@ -297,7 +297,7 @@
     } catch (erro) {
       // Nunca considerar uma ficha V2 valida se a consulta falhar.
       memoriaV2365={id,token,erro:erro?.message || String(erro)};
-      console.warn("QuintosCoin V2: conferencia incompleta",erro);
+      console.warn("QuintosCoin: conferência incompleta",erro);
     }
     QC_exibirV2365();
   }
@@ -317,7 +317,7 @@
       saldo.textContent=token ? "Qc$ —" : "Qc$ 0,00";
       equivalente.textContent=token ? "Conferindo saldo..." : "R$ 0,00";
       lista.textContent=token ?
-        (m&&m.erro ? "Nao foi possivel conferir o saldo. Atualize para tentar novamente." :
+        (m&&m.erro ? "Não foi possível conferir o saldo. Atualize para tentar novamente." :
           "Conferindo fichas...") :
         "Entre na carteira para consultar suas fichas.";
       QC_exibirV2365();
@@ -334,7 +334,7 @@
         " — assinatura verificada";
       lista.appendChild(item);
     }
-    if (!m.fichas.length) lista.textContent="Nenhuma ficha disponivel nesta carteira.";
+    if (!m.fichas.length) lista.textContent="Nenhuma ficha disponível nesta carteira.";
     QC_exibirV2365();
   }
 
@@ -462,7 +462,7 @@
       for (let i=0;i<quantidade;i++) fichas.push(d);
       total-=quantidade*d;
     }
-    if (total!==0) throw Error("Troco V2 nao conservado.");
+    if (total!==0) throw Error("O valor do troco não foi preservado.");
     return fichas;
   }
 
@@ -486,7 +486,7 @@
       grupos.get(n).push(i);
     }
     if (valor>saldo) return {status:"SALDO_INSUFICIENTE",saldoDisponivel:saldo,
-      mensagem:"Saldo V2 insuficiente para a doacao."};
+      mensagem:"Saldo insuficiente para a doação."};
 
     // Mochila limitada por quantidade: mesma estrategia eficiente V1.
     const blocos=[];
@@ -517,7 +517,7 @@
       if (Number.isFinite(custo[s])) { escolhido=s;break; }
     }
     if (escolhido<0) return {status:"COMPOSICAO_IMPOSSIVEL",
-      mensagem:"Nao foi encontrada uma composicao com as fichas V2 disponiveis."};
+      mensagem:"Não foi possível compor o valor com as fichas disponíveis."};
     const quantidades=new Map(denom.map(v=>[v,0]));
     for (let p=caminho[escolhido];p;p=p.anterior) {
       quantidades.set(p.d,quantidades.get(p.d)+p.q);
@@ -525,14 +525,14 @@
     const indicesSelecionados=[];
     for (const d of [50,10,5,2,1]) {
       const q=quantidades.get(d);
-      if (q>grupos.get(d).length) throw Error("Plano V2 inconsistente.");
+      if (q>grupos.get(d).length) throw Error("Composição de fichas inconsistente.");
       indicesSelecionados.push(...grupos.get(d).slice(0,q));
     }
     const entradas=indicesSelecionados.map(i=>Number(valoresDisponiveis[i]));
     const soma=entradas.reduce((a,b)=>a+b,0);
     const fichasTroco=QC_decomporTrocoV2366(soma-valor);
     if (soma!==escolhido || soma!==valor+fichasTroco.reduce((a,b)=>a+b,0)) {
-      throw Error("Falha na conservacao de valor V2.");
+      throw Error("Falha na conservação do valor.");
     }
     return {status:"OK",versao:"V2",valorSolicitado:valor,
       saldoDisponivel:saldo,tipo:fichasTroco.length?"COM_TROCO":"EXATA",
@@ -548,7 +548,7 @@
         !Array.isArray(r.fichas) ||
         localStorage.getItem("QC_FICHAS_ASSINADAS_V2_"+id)!==r.origem) {
       return {status:"SALDO_V2_NAO_VERIFICADO",
-        mensagem:"As fichas V2 ainda nao estao conferidas nesta carteira."};
+        mensagem:"As fichas ainda não foram conferidas nesta carteira."};
     }
     const plano=QC_planejarComposicaoV2366(r.fichas.map(f=>f.valor),valor);
     if (plano.status!=="OK") return plano;
@@ -580,7 +580,7 @@
   }
   function QC_fixos271(n, tamanho = 512) {
     const str = n.toString(16).padStart(tamanho * 2, "0");
-    if (str.length !== tamanho * 2) throw Error("Numero RSA fora do limite.");
+    if (str.length !== tamanho * 2) throw Error("Número RSA fora do limite.");
     return deHex(str);
   }
   function QC_num271(bytes) { return BigInt("0x" + QC_hex271(bytes)); }
@@ -611,7 +611,7 @@
       [t,nt] = [nt,t-q*nt];
       [r,nr] = [nr,r-q*nr];
     }
-    if (r !== BIG_UM271) throw Error("Fator de cegamento invalido.");
+    if (r !== BIG_UM271) throw Error("Fator de cegamento inválido.");
     return (t%n+n)%n;
   }
   async function QC_sha384_271(bytes) {
@@ -640,7 +640,7 @@
       const r = QC_num271(crypto.getRandomValues(new Uint8Array(512)));
       if (r>BIG_ZERO271 && r<n && QC_mdc271(r,n)===BIG_UM271) return r;
     }
-    throw Error("Nao foi possivel gerar cegamento seguro.");
+    throw Error("Não foi possível gerar o fator de proteção.");
   }
   async function QC_publica271(valor) {
     const r = await QC_post191("qc_chave_publica_" + valor);
@@ -648,7 +648,7 @@
     const eHex = String(r.expoenteHex||"").toLowerCase();
     if (r.status!=="OK" || r.idChave!=="QC-"+valor+"-V1" ||
         !/^[89a-f][0-9a-f]{1023}$/.test(nHex) || !/^0*10001$/.test(eHex)) {
-      throw Error("Chave publica de "+valor+" QC indisponivel.");
+      throw Error("Chave pública de "+valor+" QC indisponivel.");
     }
     const eNorm = eHex.length%2 ? "0"+eHex : eHex;
     return {
@@ -717,7 +717,7 @@
       if (ficha?.formato!=="QC_FICHA_ASSINADA_V1" ||
           ![2,5,10].includes(valor) || ficha.idChave!=="QC-"+valor+"-V1" ||
           !/^[0-9a-f]{1024}$/i.test(String(ficha.assinaturaHex||""))) {
-        throw Error("Existe uma ficha local invalida. Nenhuma doacao realizada.");
+        throw Error("Existe uma ficha local inválida. Nenhuma doação foi realizada.");
       }
       const m=deHex(String(ficha.mensagemHex||"").toLowerCase());
       const frase=dec.decode(m.subarray(32));
@@ -732,7 +732,7 @@
       const pub=await chaves.get(valor);
       if(!(await crypto.subtle.verify({name:"RSA-PSS",saltLength:48},pub.verify,
           deHex(ficha.assinaturaHex),m))) {
-        throw Error("Assinatura de ficha nao confere.");
+        throw Error("A assinatura da ficha não confere.");
       }
       return {chaveLocalRegistro,valor,mensagemHex:ficha.mensagemHex,
         assinaturaHex:ficha.assinaturaHex};
@@ -752,11 +752,11 @@
       const codificado=await QC_pss271(msg);
       const m=QC_num271(codificado);
       if (m<=BIG_ZERO271 || m>=pub.n || QC_mdc271(m,pub.n)!==BIG_UM271) {
-        throw Error("Bloco criptografico invalido. Refaça a operacao.");
+        throw Error("Bloco criptográfico inválido. Refaça a operação.");
       }
       const r=QC_fator271(pub.n);
       const bloco=m*QC_modpow271(r,pub.e,pub.n)%pub.n;
-      if (bloco<=BIG_ZERO271 || bloco>=pub.n) throw Error("Bloco RSA invalido.");
+      if (bloco<=BIG_ZERO271 || bloco>=pub.n) throw Error("Bloco RSA inválido.");
       saidasCegas.push({denominacao:valor,blocoHex:QC_hex271(QC_fixos271(bloco))});
       privadas.push({indice:saidasCegas.length,valor,idChave,
         mensagemHex:QC_hex271(msg),inversoHex:QC_hex271(QC_fixos271(QC_inverso271(r,pub.n)))});
@@ -770,7 +770,7 @@
         Number(resposta.valorTroco)!==operacao.valorTroco ||
         !Array.isArray(resposta.assinaturasCegas) ||
         resposta.assinaturasCegas.length!==operacao.privadas.length) {
-      throw Error("Resposta criptografica de troco divergente. Operacao preservada.");
+      throw Error("Resposta criptográfica do troco divergente. Operação preservada.");
     }
     const publicas=new Map();
     const novas=[];
@@ -790,7 +790,7 @@
       const assinaturaHex=QC_hex271(QC_fixos271(cega*inverso%pub.n));
       if (!(await crypto.subtle.verify({name:"RSA-PSS",saltLength:48},pub.verify,
         deHex(assinaturaHex),deHex(privada.mensagemHex)))) {
-        throw Error("Assinatura do troco nao confere. Operacao preservada.");
+        throw Error("Assinatura do troco não confere. Operação preservada.");
       }
       novas.push({
         ficha:{formato:"QC_FICHA_ASSINADA_V1",idChave:privada.idChave,
@@ -813,14 +813,14 @@
         const existente=await abrir(registros[n.chave],senha);
         if (existente.mensagemHex!==novas.find(x=>x.chave===n.chave).ficha.mensagemHex ||
             existente.assinaturaHex!==novas.find(x=>x.chave===n.chave).ficha.assinaturaHex) {
-          throw Error("Troco anterior divergente; nao sobrescrever.");
+          throw Error("Troco anterior divergente; não sobrescrever.");
         }
       } else {
         registros[n.chave]=n.registro;
       }
     }
     if (localStorage.getItem(chave)!==textoAnterior) {
-      throw Error("Carteira alterada durante gravacao do troco. Retome a operacao.");
+      throw Error("Carteira alterada durante a gravação do troco. Retome a operação.");
     }
     localStorage.setItem(chave,JSON.stringify(registros));
   }
@@ -841,21 +841,21 @@
           fichas:fichas.slice(pos,pos+20)
         });
         if (parte.status!=="RECEBENDO") {
-          throw Error(parte.mensagem||"Parcela da doacao nao confirmada: "+parte.status);
+          throw Error(parte.mensagem||"Parcela da doação não confirmada: "+parte.status);
         }
       }
       const pronto=await QC_postAnonimo271("qc_lote_pronto",{idOperacao:id});
       etapa=pronto.status;
     }
     if (!["PRONTO","PROCESSANDO","CONCLUIDO"].includes(etapa)) {
-      throw Error(abrir.mensagem||"Doacao em lotes pendente: "+etapa);
+      throw Error(abrir.mensagem||"Doação em lotes pendente: "+etapa);
     }
     const resposta=await QC_postAnonimo271("qc_lote_concluir",{idOperacao:id});
     if (resposta.status!=="DOACAO_REGISTRADA" ||
         resposta.idOperacao!==id ||
         Number(resposta.valor)!==operacao.valorDoacao ||
         Number(resposta.quantidadeFichas)!==fichas.length) {
-      throw Error(resposta.mensagem||"Doacao aguardando confirmacao: "+resposta.status);
+      throw Error(resposta.mensagem||"Doação aguardando confirmação: "+resposta.status);
     }
     return {status:"DOACAO_REGISTRADA",idOperacao:id,
       valor:resposta.valor,recuperada:!!resposta.recuperada};
@@ -879,7 +879,7 @@
           fichas:entradas.slice(pos,pos+20)
         });
         if (parte.status!=="RECEBENDO") {
-          throw Error(parte.mensagem||"Entrada do troco nao confirmada: "+parte.status);
+          throw Error(parte.mensagem||"Entrada do troco não confirmada: "+parte.status);
         }
       }
       for (let pos=0;pos<trocos.length;pos+=20) {
@@ -888,7 +888,7 @@
           fichas:trocos.slice(pos,pos+20)
         });
         if (parte.status!=="RECEBENDO") {
-          throw Error(parte.mensagem||"Saida cega do troco nao confirmada: "+parte.status);
+          throw Error(parte.mensagem||"Saída protegida do troco não confirmada: "+parte.status);
         }
       }
       const pronto=await QC_postAnonimo271("qc_lote_troco_pronto",{
@@ -897,7 +897,7 @@
       etapa=pronto.status;
     }
     if (!["PRONTO","PROCESSANDO","CONCLUIDO"].includes(etapa)) {
-      throw Error(abrir.mensagem||"Doacao com troco pendente: "+etapa);
+      throw Error(abrir.mensagem||"Doação com troco pendente: "+etapa);
     }
     // Uma assinatura cega por chamada: nao ultrapassa o tempo do Apps Script.
     // Repetir apos queda devolve a MESMA assinatura, nunca cria outra.
@@ -910,7 +910,7 @@
           Number(assinatura.denominacao)!==Number(trocos[indice-1].denominacao)) {
         throw Error(assinatura.mensagem||
           "Troco pendente de assinatura: "+assinatura.status+
-          ". Retome a mesma operacao.");
+          ". Retome a mesma operação.");
       }
     }
     const resposta=await QC_postAnonimo271("qc_lote_troco_concluir",{
@@ -922,8 +922,8 @@
         !Array.isArray(resposta.assinaturasCegas) ||
         resposta.assinaturasCegas.length!==trocos.length) {
       throw Error(resposta.mensagem||
-        "Troco aguardando conclusao: "+resposta.status+
-        ". Retome a mesma operacao.");
+        "Troco aguardando conclusão: "+resposta.status+
+        ". Retome a mesma operação.");
     }
     return resposta;
   }
@@ -955,8 +955,8 @@
       }
       throw Error(resposta.mensagem||(
         resposta.status==="DOACOES_BLOQUEADAS"||resposta.status==="TROCO_BLOQUEADO" ?
-        "Doacoes ainda nao habilitadas pelo tesoureiro." :
-        "Operacao pendente: "+resposta.status+". Nao a repita como nova."));
+        "Doações ainda não habilitadas pelo tesoureiro." :
+        "Operação pendente: "+resposta.status+". Não inicie uma nova operação."));
     }
     if (operacao.tipo==="COM_TROCO") {
       await QC_concluirTroco271(operacao,resposta,senha);
@@ -1020,7 +1020,7 @@
     if (!bruto) return null;
     let op;
     try { op=await abrir(JSON.parse(bruto),segredo); }
-    catch (_) { throw Error('Doacao V2 pendente nao pode ser aberta. Preserve o backup local.'); }
+    catch (_) { throw Error('Não foi possível abrir a doação pendente. Preserve o backup local.'); }
     if (!op || op.versao!==2 || !QC_UUID_368.test(op.idOperacao||'') ||
         !['EXATA','COM_TROCO'].includes(op.tipo) ||
         !Number.isSafeInteger(op.valorDoacao) || op.valorDoacao < 1 ||
@@ -1032,7 +1032,7 @@
         op.saidasCegas.length > 20 || !Array.isArray(op.privadas) ||
         op.saidasCegas.length !== op.privadas.length ||
         (op.tipo==='EXATA') !== (op.saidasCegas.length===0)) {
-      throw Error('Doacao V2 protegida inconsistente. Preserve os dados.');
+      throw Error('Doação protegida inconsistente. Preserve os dados.');
     }
     return op;
   }
@@ -1042,7 +1042,7 @@
     const r=await QC_postAnonimo271('qc_publicas_anonimas_v2',{});
     if (r.status!=='OK' || r.versao!=='V2' ||
         !Array.isArray(r.chaves) || r.chaves.length!==5) {
-      throw Error('Chaves publicas V2 indisponiveis.');
+      throw Error('Chaves públicas indisponíveis.');
     }
     const publicas=new Map();
     for (const chave of r.chaves) {
@@ -1053,7 +1053,7 @@
           chave.idChave!=='QC-'+valor+'-V2' ||
           !/^[89a-f][0-9a-f]{1023}$/.test(nHex) ||
           !/^0*10001$/.test(eHex)) {
-        throw Error('Cadastro de chave V2 divergente.');
+        throw Error('Cadastro de chave divergente.');
       }
       const eBytes=deHex(eHex.length%2?'0'+eHex:eHex);
       const verify=await crypto.subtle.importKey('jwk',{
@@ -1063,7 +1063,7 @@
       publicas.set(valor,{idChave:chave.idChave,verify,
         n:BigInt('0x'+nHex),e:BigInt('0x'+eHex)});
     }
-    if (publicas.size!==5) throw Error('Faltam chaves publicas V2.');
+    if (publicas.size!==5) throw Error('Faltam chaves públicas.');
     return publicas;
   }
 
@@ -1071,18 +1071,18 @@
     const saidasCegas=[],privadas=[];
     for (const valor of valores) {
       const p=publicas.get(valor);
-      if (!p) throw Error('Chave de troco V2 nao encontrada.');
+      if (!p) throw Error('Chave de troco não encontrada.');
       const idChave='QC-'+valor+'-V2';
       const msg=QC_juntar271(crypto.getRandomValues(new Uint8Array(32)),
         enc.encode('QUINTOSCOIN|V2|'+valor+'|'+idChave+'|'+crypto.randomUUID()));
       const codificado=await QC_pss271(msg);
       const m=QC_num271(codificado);
       if (m<=BIG_ZERO271 || m>=p.n || QC_mdc271(m,p.n)!==BIG_UM271) {
-        throw Error('Codificacao criptografica V2 invalida.');
+        throw Error('Codificação criptográfica inválida.');
       }
       const fator=QC_fator271(p.n);
       const bloco=m*QC_modpow271(fator,p.e,p.n)%p.n;
-      if (bloco<=BIG_ZERO271 || bloco>=p.n) throw Error('Cegamento V2 invalido.');
+      if (bloco<=BIG_ZERO271 || bloco>=p.n) throw Error('Proteção criptográfica inválida.');
       saidasCegas.push({denominacao:valor,blocoHex:QC_hex271(QC_fixos271(bloco))});
       privadas.push({indice:saidasCegas.length,valor,idChave,
         mensagemHex:QC_hex271(msg),
@@ -1102,7 +1102,7 @@
           !Array.isArray(r.resultados) || r.resultados.length!==parte.length ||
           r.resultados.some((st,j)=>st.status!=='DISPONIVEL' ||
             st.valor!==parte[j].valor)) {
-        throw Error('Uma ficha V2 nao esta disponivel. Atualize o saldo.');
+        throw Error('Uma ficha não está disponível. Atualize o saldo.');
       }
     }
   }
@@ -1112,12 +1112,12 @@
     if (!atual || atual.id!==inicio.id || atual.token!==inicio.token ||
         !Array.isArray(atual.fichas) || !atual.fichas.length ||
         localStorage.getItem(QC_CHAVE_LOCAL_V2_368(inicio.id))!==atual.origem) {
-      throw Error('Nenhuma ficha disponivel para essa doacao.');
+      throw Error('Nenhuma ficha disponível para essa doação.');
     }
     const plano=QC_planejarComposicaoV2366(atual.fichas.map(f=>f.valor),valor);
     if (plano.status!=='OK') throw Error(plano.mensagem||plano.status);
     if (plano.indicesSelecionados.length>20 || plano.fichasTroco.length>20) {
-      throw Error('Esta combinacao exige mais de 20 fichas. Escolha outro valor ou reorganize as fichas.');
+      throw Error('Esta combinação exige mais de 20 fichas. Escolha outro valor ou reorganize as fichas.');
     }
     // Fail closed: o servidor precisa aprovar o preparo ANTES de mostrar a camera.
     const pre=await QC_postAnonimo271('qc_preparar_doacao_v2',{
@@ -1129,10 +1129,10 @@
     }
     if (pre.status!=='PRONTA' || pre.versao!=='V2' || !pre.idSessao ||
         !/^\d{4}-\d{2}-\d{2}$/.test(String(pre.dia||''))) {
-      throw Error('Doações V2 ainda bloqueadas. Nenhuma ficha foi movimentada.');
+      throw Error('Doações ainda não habilitadas. Nenhuma ficha foi movimentada.');
     }
     if (pre.dia!==QC_hojeBrasil301()) {
-      throw Error('Sessao V2 nao corresponde ao dia atual.');
+      throw Error('A sessão não corresponde ao dia atual.');
     }
     const escolhidas=plano.indicesSelecionados.map(i=>atual.fichas[i]);
     // Uma nova verificacao do servidor protege contra gastos em outro aparelho.
@@ -1144,7 +1144,7 @@
       :{saidasCegas:[],privadas:[]};
     QC_conferirSessaoQR301(inicio);
     if (localStorage.getItem(QC_CHAVE_LOCAL_V2_368(inicio.id))!==atual.origem) {
-      throw Error('Carteira V2 mudou durante o preparo.');
+      throw Error('A carteira mudou durante o preparo.');
     }
     const op={versao:2,idOperacao:crypto.randomUUID().toLowerCase(),
       tipo:plano.tipo,valorDoacao:plano.valorSolicitado,
@@ -1158,7 +1158,7 @@
     QC_conferirSessaoQR301(inicio);
     if (localStorage.getItem(QC_chavePendenteV2368()) ||
         localStorage.getItem(QC_pendenteChave271())) {
-      throw Error('Existe outra doacao preparada. Nao crie uma nova.');
+      throw Error('Existe outra doação preparada. Não crie uma nova.');
     }
     localStorage.setItem(QC_chavePendenteV2368(),JSON.stringify(cifrada));
     memorizarSenha265(segredo,inicio);
@@ -1172,7 +1172,7 @@
         Number(resposta.valorTroco)!==op.valorTroco ||
         !Array.isArray(resposta.assinaturasCegas) ||
         resposta.assinaturasCegas.length!==op.privadas.length) {
-      throw Error('Troco V2 ainda nao foi confirmado pelo servidor.');
+      throw Error('O troco ainda não foi confirmado pelo servidor.');
     }
     const publicas=await QC_publicasV2368();
     const novas=[];
@@ -1181,18 +1181,18 @@
       if (!a || Number(a.denominacao)!==privada.valor ||
           a.idChave!==privada.idChave ||
           !QC_HEX_1024_368.test(a.assinaturaCegaHex||'')) {
-        throw Error('Assinatura de troco V2 divergente. Operacao preservada.');
+        throw Error('Assinatura do troco divergente. Operação preservada.');
       }
       const p=publicas.get(privada.valor);
       const cega=BigInt('0x'+a.assinaturaCegaHex);
       const inverso=BigInt('0x'+privada.inversoHex);
       if (cega<=BIG_ZERO271 || cega>=p.n || inverso<=BIG_ZERO271 || inverso>=p.n) {
-        throw Error('Assinatura de troco V2 fora do dominio.');
+        throw Error('Assinatura do troco fora do domínio permitido.');
       }
       const assinaturaHex=QC_hex271(QC_fixos271(cega*inverso%p.n));
       if (!(await crypto.subtle.verify({name:'RSA-PSS',saltLength:48},p.verify,
         deHex(assinaturaHex),deHex(privada.mensagemHex)))) {
-        throw Error('Troco V2 invalido. Operacao preservada.');
+        throw Error('Troco inválido. Operação preservada.');
       }
       novas.push({chave:'QC-TR-V2-'+op.idOperacao+'-'+privada.indice,
         ficha:{formato:'QC_FICHA_ASSINADA_V2',idChave:privada.idChave,
@@ -1206,7 +1206,7 @@
     const antigoTexto=localStorage.getItem(chave);
     const registros=antigoTexto?JSON.parse(antigoTexto):{};
     if (!registros || typeof registros!=='object' || Array.isArray(registros)) {
-      throw Error('Armazenamento de fichas V2 invalido.');
+      throw Error('Armazenamento das fichas inválido.');
     }
     for (const n of cifradas) {
       if (Object.prototype.hasOwnProperty.call(registros,n.chave)) {
@@ -1214,20 +1214,20 @@
         const esperada=novas.find(x=>x.chave===n.chave).ficha;
         if (ja.mensagemHex!==esperada.mensagemHex ||
             ja.assinaturaHex!==esperada.assinaturaHex) {
-          throw Error('Troco V2 divergente da gravacao anterior.');
+          throw Error('Troco divergente do registro anterior.');
         }
       } else registros[n.chave]=n.registro;
     }
     QC_conferirSessaoQR301(inicio);
     if (localStorage.getItem(chave)!==antigoTexto) {
-      throw Error('Carteira V2 mudou durante a gravacao do troco.');
+      throw Error('A carteira mudou durante a gravação do troco.');
     }
     localStorage.setItem(chave,JSON.stringify(registros));
   }
 
   async function QC_retomarV2368(op,segredo,inicio) {
     if (op.etapaQR301!=='ACIONADA') {
-      throw Error('A sacola ainda nao foi lida. Nenhuma doacao enviada.');
+      throw Error('A sacola ainda não foi lida. Nenhuma doação foi enviada.');
     }
     // NENHUM token, nome, id de carteira ou senha vai para a rota anonima.
     const resposta=await QC_postAnonimo271('qc_doar_v2',{
@@ -1240,8 +1240,8 @@
       : resposta.status==='TROCO_ASSINADO' && resposta.versao==='V2' &&
         resposta.idTroca===op.idOperacao;
     if (!confirmada) {
-      throw Error('Operacao V2 nao confirmada ('+
-        String(resposta.status||'SEM_RESPOSTA')+'). Retome a mesma doacao.');
+      throw Error('Operação não confirmada ('+
+        String(resposta.status||'SEM_RESPOSTA')+'). Retome a mesma doação.');
     }
     if (op.tipo==='COM_TROCO') {
       await QC_finalizarTrocoV2368(op,resposta,segredo,inicio);
@@ -1352,7 +1352,7 @@
   };
 
   window.QC_cancelarDoacaoQR301=async function() {
-    if (movimentando271) throw Error('Ha uma doacao em andamento.');
+    if (movimentando271) throw Error('Há uma doação em andamento.');
     movimentando271=true;
     try {
       const segredo=await obterSenha265();
@@ -1360,7 +1360,7 @@
       const op=await QC_lerPendenteV2368(segredo);
       if (!op) return {status:'NENHUMA'};
       if (op.etapaQR301!=='PREPARADA')
-        throw Error('A leitura ja acionou a doacao. Use Recuperar operacao.');
+        throw Error('A leitura já iniciou a doação. Use Recuperar operação.');
       localStorage.removeItem(QC_chavePendenteV2368());
       return {status:'CANCELADA'};
     } finally {movimentando271=false;}
@@ -1368,8 +1368,8 @@
 
   window.QC_efetivarDoacaoQR301=async function(codigoLido) {
     if (String(codigoLido)!==CODIGO_SACOLA301)
-      throw Error('O QR Code lido nao e o da sacola.');
-    if (movimentando271) throw Error('Doacao ja em processamento.');
+      throw Error('O QR Code lido não é o da sacola.');
+    if (movimentando271) throw Error('Doação já em processamento.');
     movimentando271=true;
     try {
       const inicio=dadosDaSessao();
@@ -1377,9 +1377,9 @@
       const segredo=await obterSenha265();
       if (!segredo) return {status:'CANCELADO'};
       const op=await QC_lerPendenteV2368(segredo);
-      if (!op) throw Error('Nao existe doacao preparada neste aparelho.');
+      if (!op) throw Error('Não existe doação preparada neste aparelho.');
       if (op.etapaQR301!=='PREPARADA')
-        throw Error('A doacao ja foi acionada. Retome a mesma operacao.');
+        throw Error('A doação já foi iniciada. Retome a mesma operação.');
       if (op.diaQR301!==QC_hojeBrasil301())
         throw Error('Preparo de outro dia. Cancele e prepare novamente.');
       QC_conferirSessaoQR301(inicio);
@@ -1393,7 +1393,7 @@
   };
 
   window.QC_recuperarDoacaoQR301=async function() {
-    if (movimentando271) throw Error('Outra doacao esta em andamento.');
+    if (movimentando271) throw Error('Outra doação está em andamento.');
     movimentando271=true;
     try {
       const inicio=dadosDaSessao();
@@ -1403,7 +1403,7 @@
       const op=await QC_lerPendenteV2368(segredo);
       if (!op) return {status:'NENHUMA'};
       if (op.etapaQR301==='PREPARADA')
-        throw Error('A sacola ainda nao foi lida. Nenhuma doacao foi enviada.');
+        throw Error('A sacola ainda não foi lida. Nenhuma doação foi enviada.');
       return await QC_retomarV2368(op,segredo,inicio);
     } finally {movimentando271=false;}
   };
@@ -1423,7 +1423,7 @@
     const partes = /^QC1\|([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\|([0-9a-f]{64})$/i
       .exec(String(texto || "").trim());
     if (!partes) {
-      throw Error("Codigo invalido. Escaneie ou cole o codigo completo da transferencia.");
+      throw Error("Código inválido. Leia ou cole o código completo da transferência.");
     }
     return {id:partes[1].toLowerCase(),codigo:partes[2].toLowerCase()};
   }
@@ -1436,15 +1436,15 @@
     if (!decifrado || decifrado.versao !== 1 ||
         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(decifrado.idTransferencia || "") ||
         !/^[0-9a-f]{64}$/.test(decifrado.codigo || "")) {
-      throw Error("Transferencia pendente inconsistente. Preserve os dados do navegador.");
+      throw Error("Transferência pendente inconsistente. Preserve os dados do navegador.");
     }
     return decifrado;
   }
   async function QC_salvarPendente275(chave, operacao, senha) {
     const antes = localStorage.getItem(chave);
-    if (antes) throw Error("Ja existe operacao pendente neste celular. Retome primeiro.");
+    if (antes) throw Error("Já existe uma operação pendente neste celular. Retome-a primeiro.");
     const cifrado = await QC_cifrar271(operacao, senha);
-    if (localStorage.getItem(chave)) throw Error("Outra operacao foi iniciada. Nao continuar.");
+    if (localStorage.getItem(chave)) throw Error("Outra operação foi iniciada. Não é possível continuar.");
     localStorage.setItem(chave, JSON.stringify(cifrado));
   }
   async function QC_concluirAssinaturas275(idLocal, privadas, assinaturas,
@@ -1485,7 +1485,7 @@
             fichas:lista.slice(pos,pos+20)
           });
           if (parte.status!=="RECEBENDO") {
-            throw Error(parte.mensagem||"Envio de parcela nao confirmado: "+parte.status);
+            throw Error(parte.mensagem||"Envio da parcela não confirmado: "+parte.status);
           }
         }
       }
@@ -1513,7 +1513,7 @@
     if (fim.status!=="TRANSFERENCIA_PRONTA" ||
         fim.idOperacao!==op.idTransferencia ||
         Number(fim.valor)!==op.valorEnviado) {
-      throw Error(fim.mensagem||"Transferencia em preparacao: "+fim.status);
+      throw Error(fim.mensagem||"Transferência em preparação: "+fim.status);
     }
     await QC_concluirAssinaturas275("TX-"+op.idTransferencia,
       op.privadasTroco,assinaturas,op.valorEnviado,op.valorTroco,senha);
@@ -1537,13 +1537,13 @@
     if (resp.status !== "TRANSFERENCIA_PRONTA") {
       throw Error(resp.mensagem ||
         (resp.status === "TRANSFERENCIAS_BLOQUEADAS" ?
-         "Transferencias ainda nao liberadas pelo tesoureiro." :
-         "Transferencia pendente: " + resp.status + ". Retome a mesma operacao."));
+         "Transferências ainda não liberadas pelo tesoureiro." :
+         "Transferência pendente: " + resp.status + ". Retome a mesma operação."));
     }
     if (resp.idTransferencia !== op.idTransferencia ||
         Number(resp.valorEnviado) !== op.valorEnviado ||
         Number(resp.valorTroco) !== op.valorTroco) {
-      throw Error("Confirmacao do servidor diverge. Nao compartilhe o codigo.");
+      throw Error("Confirmação do servidor divergente. Não compartilhe o código.");
     }
     await QC_concluirAssinaturas275("TX-"+op.idTransferencia,
       op.privadasTroco, resp.assinaturasTroco,
@@ -1649,7 +1649,7 @@ function QC_confirmarTransferencia332(opcoes) {
 }
 
     window.QC_transferirCriar275 = async function(valorSolicitado) {
-    if (transferindo275) throw Error("Ja existe operacao de transferencia em andamento.");
+    if (transferindo275) throw Error("Já existe uma transferência em andamento.");
     transferindo275 = true;
     try {
       const inicio = dadosDaSessao();
@@ -1687,7 +1687,7 @@ function QC_confirmarTransferencia332(opcoes) {
       if (!confirmou332) return {status:"CANCELADO"};
       const atual = dadosDaSessao();
       if (atual.id !== inicio.id || atual.token !== inicio.token) {
-        throw Error("Sessao alterada. Transferencia nao iniciada.");
+        throw Error("Sessão alterada. Transferência não iniciada.");
       }
       const troco = await QC_prepararTroco271(plano);
       const op = {
@@ -1745,7 +1745,7 @@ function QC_confirmarTransferencia332(opcoes) {
           saidas:op.saidasCegas.slice(pos,pos+20)
         });
         if (parte.status!=="RECEBENDO") {
-          throw Error(parte.mensagem||"Parcela nao registrada: "+parte.status);
+          throw Error(parte.mensagem||"Parcela não registrada: "+parte.status);
         }
       }
       const pronto=await QC_postAnonimo271("qc_transf_rx_pronto",base);
@@ -1791,8 +1791,8 @@ function QC_confirmarTransferencia332(opcoes) {
     if (resp.status !== "TRANSFERENCIA_RESGATADA") {
       throw Error(resp.mensagem ||
         (resp.status === "TRANSFERENCIAS_BLOQUEADAS" ?
-         "Resgate ainda nao liberado." :
-         "Resgate pendente: "+resp.status+". Retome esta operacao."));
+         "Resgate ainda não liberado." :
+         "Resgate pendente: "+resp.status+". Retome esta operação."));
     }
     if (resp.idTransferencia !== op.idTransferencia ||
         Number(resp.valorRecebido) !== op.valorRecebido) {
@@ -1806,7 +1806,7 @@ function QC_confirmarTransferencia332(opcoes) {
     return {status:"RECEBIDA",valorRecebido:op.valorRecebido};
   }
   window.QC_transferirResgatar275 = async function(codigoColado) {
-    if (transferindo275) throw Error("Ja existe operacao em andamento.");
+    if (transferindo275) throw Error("Já existe uma operação em andamento.");
     transferindo275=true;
     try {
       const inicio=dadosDaSessao();
@@ -1820,7 +1820,7 @@ function QC_confirmarTransferencia332(opcoes) {
         if (String(codigoColado||"").trim()) {
           const info=QC_lerCodigo275(codigoColado);
           if (pendente.idTransferencia!==info.id || pendente.codigo!==info.codigo) {
-            throw Error("Outro resgate ja esta pendente. Retome-o primeiro.");
+            throw Error("Outro recebimento já está pendente. Retome-o primeiro.");
           }
         }
         return await QC_retomarResgate275(pendente,senha);
@@ -1831,15 +1831,15 @@ function QC_confirmarTransferencia332(opcoes) {
       });
       if (consulta.status!=="PRONTA") {
         throw Error(consulta.mensagem||(
-          consulta.status==="CONCLUIDA" ? "Essa transferencia ja foi recebida." :
-          "Transferencia indisponivel: "+consulta.status));
+          consulta.status==="CONCLUIDA" ? "Essa transferência já foi recebida." :
+          "Transferência indisponível: "+consulta.status));
       }
       const valor=Number(consulta.valorEnviado);
       if (!Number.isSafeInteger(valor)||valor<2||valor===3) {
-        throw Error("Valor recebido invalido.");
+        throw Error("Valor recebido inválido.");
       }
       const valores=QC_decomporTroco267(valor);
-      if (!valores) throw Error("Nao e possivel compor o recebimento.");
+      if (!valores) throw Error("Não é possível compor o recebimento.");
       const aceitou332 = await QC_confirmarTransferencia332({
         titulo: "Confirmar recebimento",
         destaque: "Qc$ " + valor.toLocaleString("pt-BR", {
@@ -1875,7 +1875,7 @@ function QC_confirmarTransferencia332(opcoes) {
     const sessao = dadosDaSessao();
     if (!sessao.id) throw Error("Entre na carteira primeiro.");
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(idResgate)) {
-      throw Error("Identificador de resgate invalido.");
+      throw Error("Identificador de resgate inválido.");
     }
     return PREFIXO_RESGATE278 + sessao.id + "_" + idResgate.toLowerCase();
   }
@@ -1893,7 +1893,7 @@ function QC_confirmarTransferencia332(opcoes) {
     });
     const atual = dadosDaSessao();
     if (atual.id !== inicio.id || atual.token !== inicio.token) {
-      throw Error("A sessao foi alterada durante a operacao. Nao reinicie o resgate.");
+      throw Error("A sessão foi alterada durante a operação. Não reinicie o resgate.");
     }
     return r;
   }
@@ -1989,8 +1989,8 @@ function QC_confirmarTransferencia332(opcoes) {
         fase=pronto.status;
       }
       if (!["PRONTO","PROCESSANDO","CONCLUIDO"].includes(fase)) {
-        throw Error(abrir.mensagem||"Preparacao do resgate pendente: "+fase+
-          ". Nenhuma nova solicitacao deve ser criada.");
+        throw Error(abrir.mensagem||"Preparação do resgate pendente: "+fase+
+          ". Não crie outra solicitação.");
       }
       // O metadata de QC_Resgates so surge apos a primeira chamada de
       // assinatura/baixa feita pelo servidor, sob o lock global.
@@ -2007,8 +2007,8 @@ function QC_confirmarTransferencia332(opcoes) {
         ...base,etapa:"TROCO"
       });
       if (concluido.status!=="RESGATE_PENDENTE") {
-        throw Error(concluido.mensagem||"Resgate ainda em preparacao: "+
-          concluido.status+". Retome a mesma solicitacao.");
+        throw Error(concluido.mensagem||"Resgate ainda em preparação: "+
+          concluido.status+". Retome a mesma solicitação.");
       }
       estado=await QC_postResgate278("qc_resgate_lote_status",{
         idResgate:op.idResgate
@@ -2022,7 +2022,7 @@ function QC_confirmarTransferencia332(opcoes) {
     if (estado.idResgate!==op.idResgate ||
         Number(estado.valorResgate)!==op.valorResgate ||
         Number(estado.valorTroco)!==op.valorTroco) {
-      throw Error("Valores do resgate divergentes. Preserve a operacao local.");
+      throw Error("Valores do resgate divergentes. Preserve a operação local.");
     }
     if (estado.status==="RESGATE_CANCELAMENTO_APROVADO" ||
         estado.status==="RESGATE_CANCELADO") {
@@ -2033,7 +2033,7 @@ function QC_confirmarTransferencia332(opcoes) {
           ...base,etapa:"DEVOLUCAO"
         });
         if (fim.status!=="RESGATE_CANCELADO") {
-          throw Error(fim.mensagem||"Devolucao aguardando conclusao: "+fim.status);
+          throw Error(fim.mensagem||"Devolução aguardando conclusão: "+fim.status);
         }
       }
       localStorage.removeItem(QC_chaveResgate278(op.idResgate));
@@ -2075,14 +2075,14 @@ function QC_confirmarTransferencia332(opcoes) {
         // A operacao pode ser descartada sem comprometer o saldo.
         localStorage.removeItem(QC_chaveResgate278(op.idResgate));
         throw Error(resposta.status==="RESGATES_BLOQUEADOS" ?
-          "Resgates ainda nao foram habilitados pelo tesoureiro." :
-          "Uma das fichas nao esta disponivel. Nenhum novo resgate foi registrado.");
+          "Resgates ainda não foram habilitados pelo tesoureiro." :
+          "Uma das fichas não está disponível. Nenhum novo resgate foi registrado.");
       }
       if (resposta.status==="RESGATE_PENDENTE_ASSINATURA") {
         return {status:"PENDENTE",mensagem:"Assinatura pendente. Retome este mesmo resgate."};
       }
       if (!resposta.status.startsWith("RESGATE_")) {
-        throw Error(resposta.mensagem || "Resgate nao concluido: " + resposta.status);
+        throw Error(resposta.mensagem || "Resgate não concluído: " + resposta.status);
       }
       resposta = await QC_postResgate278("qc_resgate_consultar",{
         idResgate:op.idResgate
@@ -2091,19 +2091,19 @@ function QC_confirmarTransferencia332(opcoes) {
     const estados = ["RESGATE_PENDENTE","RESGATE_CANCELAMENTO_SOLICITADO",
       "RESGATE_CANCELAMENTO_APROVADO","RESGATE_CONFIRMADO","RESGATE_CANCELADO"];
     if (resposta.status==="RESGATE_CRIANDO") {
-      return {status:"PENDENTE",mensagem:"Resgate em preparacao. Retome a solicitacao."};
+      return {status:"PENDENTE",mensagem:"Resgate em preparação. Retome a solicitação."};
     }
     if (!estados.includes(resposta.status) ||
         resposta.idResgate !== op.idResgate ||
         Number(resposta.valorResgate) !== op.valorResgate ||
         Number(resposta.valorTroco) !== op.valorTroco) {
-      throw Error(resposta.mensagem || "Confirmacao de resgate divergente. Preserve a operacao local.");
+      throw Error(resposta.mensagem || "Confirmação de resgate divergente. Preserve a operação local.");
     }
 
     // Concluir SEMPRE o troco primeiro, inclusive apos pagamento/cancelamento.
     // Assinaturas cegas so viram fichas apos verificacao RSA.
     if (op.privadasTroco.length && !Array.isArray(resposta.assinaturasTroco)) {
-      return {status:"PENDENTE",mensagem:"Troco ainda nao recuperavel. Retome depois."};
+      return {status:"PENDENTE",mensagem:"Troco ainda não recuperável. Retome depois."};
     }
     await QC_concluirAssinaturas275("RS-T-"+op.idResgate,
       op.privadasTroco,resposta.assinaturasTroco || [],
@@ -2160,13 +2160,13 @@ function QC_confirmarTransferencia332(opcoes) {
       idResgate:op.idResgate,chavePix:op.chavePix
     });
     if(!r || r.status!=="PIX_REGISTRADO") {
-      throw Error(r?.mensagem || "O pedido existe, mas a chave Pix nao foi confirmada no servidor. Retome o MESMO resgate sem solicitar outro.");
+      throw Error(r?.mensagem || "O pedido existe, mas a chave Pix não foi confirmada no servidor. Retome o mesmo resgate, sem solicitar outro.");
     }
     return {...resposta,pixRegistrado:true};
   }
 
   window.QC_solicitarResgate278 = async function(valor,chavePix) {
-    if (ocupadaResgate278) throw Error("Outra operacao de resgate esta em andamento.");
+    if (ocupadaResgate278) throw Error("Outro resgate está em andamento.");
     ocupadaResgate278=true;
     try {
       const inicio=dadosDaSessao();
@@ -2194,12 +2194,12 @@ function QC_confirmarTransferencia332(opcoes) {
       });
       if (!confirmar) return {status:"CANCELADO_PELO_USUARIO"};
       if (inicio.id!==dadosDaSessao().id || inicio.token!==dadosDaSessao().token) {
-        throw Error("Sessao alterada. Resgate nao iniciado.");
+        throw Error("Sessão alterada. Resgate não iniciado.");
       }
       const troco=await QC_prepararTroco271(plano);
       const valoresDevolucao=QC_decomporTroco267(plano.valorSolicitado);
       if (!valoresDevolucao) {
-        throw Error("Nao foi possivel preparar a devolucao segura do resgate.");
+        throw Error("Não foi possível preparar a devolução segura do resgate.");
       }
       const devolucao=await QC_prepararTroco271({fichasTroco:valoresDevolucao});
       const lotes=plano.indicesSelecionados.length>50 ||
@@ -2226,29 +2226,29 @@ function QC_confirmarTransferencia332(opcoes) {
   window.QC_meusResgates278 = async function() {
     const resposta=await QC_postResgate278("qc_resgate_meus");
     if (resposta.status!=="OK" || !Array.isArray(resposta.pedidos)) {
-      throw Error(resposta.mensagem||"Nao foi possivel consultar os resgates.");
+      throw Error(resposta.mensagem||"Não foi possível consultar os resgates.");
     }
     const locais=new Set(QC_resgatesLocais278().map(k=>k.split("_").pop()));
     return resposta.pedidos.map(p=>({...p,
       possuiRecuperacaoLocal:locais.has(p.idResgate)}));
   };
   window.QC_retomarResgate278 = async function(idResgate) {
-    if (ocupadaResgate278) throw Error("Ja existe resgate em andamento.");
+    if (ocupadaResgate278) throw Error("Já existe um resgate em andamento.");
     ocupadaResgate278=true;
     try {
       const senha=await obterSenha265();
       if (!senha) return {status:"CANCELADO_PELO_USUARIO"};
       const chave=QC_chaveResgate278(idResgate);
       const op=await QC_lerResgateLocal278(chave,senha);
-      if (!op) throw Error("Os dados protegidos desta solicitacao nao estao neste aparelho. " +
-        "Preserve a copia original da carteira e procure o tesoureiro.");
+      if (!op) throw Error("Os dados protegidos desta solicitação não estão neste aparelho. " +
+        "Preserve a cópia original da carteira e procure o tesoureiro.");
       return await QC_salvarPixResgate334(op,await QC_sincronizarResgate278(op,senha));
     } finally {ocupadaResgate278=false;}
   };
   window.QC_pedirCancelamentoResgate278 = async function(idResgate) {
     const resp=await QC_postResgate278("qc_resgate_pedir_cancelamento",{idResgate});
     if (!["CANCELAMENTO_SOLICITADO","PENDENTE"].includes(resp.status)) {
-      throw Error(resp.mensagem||"Cancelamento nao registrado: "+resp.status);
+      throw Error(resp.mensagem||"Cancelamento não registrado: "+resp.status);
     }
     return resp;
   };
@@ -2288,7 +2288,7 @@ function QC_confirmarTransferencia332(opcoes) {
     return prefixo+s.id;
   }
   function QC_chaveResgateV2370(id) {
-    if (!QC_UUID_368.test(id)) throw Error('Identificador de resgate V2 invalido.');
+    if (!QC_UUID_368.test(id)) throw Error('Identificador de resgate inválido.');
     return QC_chaveMovV2370(QC_RS_V2_370)+'_'+id.toLowerCase();
   }
   async function QC_lerMovV2370(chave,senha,tipo) {
@@ -2296,36 +2296,36 @@ function QC_confirmarTransferencia332(opcoes) {
     if (!bruto) return null;
     let op;
     try {op=await abrir(JSON.parse(bruto),senha);}
-    catch (_) {throw Error('Operacao V2 protegida nao pode ser aberta. Preserve a carteira.');}
+    catch (_) {throw Error('Não foi possível abrir a operação protegida. Preserve a carteira.');}
     if (!op||op.versao!==2||op.tipo!==tipo ||
         !QC_UUID_368.test(op.idTransferencia||op.idResgate||'')||
         !Array.isArray(op.privadasTroco||op.privadas) ||
         !Array.isArray(op.saidasCegas||op.trocoCego||[]))
-      throw Error('Operacao V2 local inconsistente. Preserve os dados.');
+      throw Error('Operação local inconsistente. Preserve os dados.');
     return op;
   }
   async function QC_guardarMovV2370(chave,op,senha) {
-    if (localStorage.getItem(chave)) throw Error('Ja existe operacao protegida; retome a anterior.');
+    if (localStorage.getItem(chave)) throw Error('Já existe uma operação protegida; retome a anterior.');
     const cifrado=await QC_cifrar271(op,senha);
-    if (localStorage.getItem(chave)) throw Error('Outra operacao foi iniciada.');
+    if (localStorage.getItem(chave)) throw Error('Outra operação foi iniciada.');
     localStorage.setItem(chave,JSON.stringify(cifrado));
   }
   function QC_conferirMemoriaV2370(sessao) {
     QC_conferirSessaoQR301(sessao);
     if (!QC_fichasDisponiveisV2370()) {
-      throw Error('Fichas V2 nao conferidas nesta carteira. Atualize o saldo.');
+      throw Error('Fichas não conferidas nesta carteira. Atualize o saldo.');
     }
   }
   async function QC_liberacaoV2370(tipo) {
     const r=await QC_postAnonimo271('qc_v2_estado_operacional',{});
     if (r.status!=='OK'||r.versao!=='V2'||
         r[tipo]!==true) throw Error(
-      'Operacoes V2 ainda bloqueadas. Nenhum valor foi movimentado.');
+      'Operações ainda bloqueadas. Nenhum valor foi movimentado.');
   }
   async function QC_gravarAssinadasV2370(idLocal,privadas,assinaturas,senha,origem) {
     if (!Array.isArray(privadas)||!Array.isArray(assinaturas)||
         privadas.length!==assinaturas.length) {
-      throw Error('Assinaturas V2 incompletas. Preserve esta operacao.');
+      throw Error('Assinaturas incompletas. Preserve esta operação.');
     }
     if (!privadas.length) {
       memoriaV2365=null;
@@ -2354,8 +2354,8 @@ function QC_confirmarTransferencia332(opcoes) {
     });
     if (r.status!=='TRANSFERENCIA_V2_PRONTA'||r.idTransferencia!==op.idTransferencia||
         Number(r.valorEnviado)!==op.valorEnviado||Number(r.valorTroco)!==op.valorTroco)
-      throw Error(r.mensagem||'Transferencia V2 pendente ('+String(r.status||'?')+
-        '). Retome a mesma operacao; nao crie outra.');
+      throw Error(r.mensagem||'Transferência pendente ('+String(r.status||'?')+
+        '). Retome a mesma operação; não crie outra.');
     await QC_gravarAssinadasV2370('TX-'+op.idTransferencia,
       op.privadasTroco,r.assinaturasTroco,senha,sessao);
     // PASSO 433: transferência preparada, ainda NÃO recebida.
@@ -2372,7 +2372,7 @@ function QC_confirmarTransferencia332(opcoes) {
   window.QC_transferirCriar275=async function(valorSolicitado) {
     const sessao=dadosDaSessao(),
       pendenteV2=sessao.id&&localStorage.getItem(QC_TX_V2_370+sessao.id);
-    if (QC_movV2Ocupado370) throw Error('Transferencia V2 em andamento.');
+    if (QC_movV2Ocupado370) throw Error('Transferência em andamento.');
     QC_movV2Ocupado370=true;
     try {
       const senha=await obterSenha265();
@@ -2389,17 +2389,17 @@ function QC_confirmarTransferencia332(opcoes) {
       const plano=QC_planejarComposicaoV2366(fichas.map(f=>f.valor),valor);
       if (plano.status!=='OK') throw Error(plano.mensagem||plano.status);
       if (plano.indicesSelecionados.length>20||plano.fichasTroco.length>20)
-        throw Error('Quantidade V2 acima de 20 fichas. Use valores menores.');
+        throw Error('Quantidade acima de 20 fichas. Use valores menores.');
       // Antes de preparar o material privado, verificar bloqueio no servidor.
       await QC_liberacaoV2370('transferencias');
       const confirmar=await QC_confirmarTransferencia332({
-        titulo:'Confirmar transferencia V2',
+        titulo:'Confirmar transferência',
         destaque:QC_formatoValor291(valor),
         linhas:[plano.valorTroco
           ?'Troco automatico: '+plano.valorTroco+' Qc$.'
           :'Sem necessidade de troco.',
-          'Compartilhe o codigo somente com o destinatario.'],
-        rotulo:'Preparar transferencia'
+          'Compartilhe o código somente com o destinatário.'],
+        rotulo:'Preparar transferência'
       });
       if (!confirmar) return {status:'CANCELADO'};
       QC_conferirMemoriaV2370(sessao);
@@ -2444,7 +2444,7 @@ function QC_confirmarTransferencia332(opcoes) {
       return {status:'CONCLUIDA',valorEnviado:op.valorEnviado};
     }
     if (!['PRONTA','RESGATANDO'].includes(r.status))
-      throw Error('Transferencia V2 ainda nao confirmada: '+String(r.status));
+      throw Error('Transferência ainda não confirmada: '+String(r.status));
     return {status:r.status,valorEnviado:op.valorEnviado,
       codigoQR:'QC2|'+op.idTransferencia+'|'+op.codigo};
   };
@@ -2456,7 +2456,7 @@ function QC_confirmarTransferencia332(opcoes) {
     if (r.status!=='TRANSFERENCIA_V2_RESGATADA'||
         r.idTransferencia!==op.idTransferencia||
         Number(r.valorRecebido)!==op.valorRecebido) {
-      throw Error(r.mensagem||'Recebimento V2 pendente ('+String(r.status||'?')+
+      throw Error(r.mensagem||'Recebimento pendente ('+String(r.status||'?')+
         '). Preserve os dados e retome este recebimento.');
     }
     await QC_gravarAssinadasV2370('RX-'+op.idTransferencia,
@@ -2481,8 +2481,8 @@ function QC_confirmarTransferencia332(opcoes) {
       rxChave=sessao.id?QC_RX_V2_370+sessao.id:null;
     if (!rxChave) throw Error('Entre na carteira para receber.');
     if (!QC_CODIGO_V2_370.test(texto)&&!localStorage.getItem(rxChave))
-      throw Error('Codigo de transferencia nao reconhecido.');
-    if (QC_movV2Ocupado370) throw Error('Outra movimentacao V2 em andamento.');
+      throw Error('Código de transferência não reconhecido.');
+    if (QC_movV2Ocupado370) throw Error('Outra movimentação em andamento.');
     QC_movV2Ocupado370=true;
     try {
       const senha=await obterSenha265();
@@ -2494,24 +2494,24 @@ function QC_confirmarTransferencia332(opcoes) {
           const match=QC_CODIGO_V2_370.exec(texto);
           if (!match||match[1].toLowerCase()!==op.idTransferencia||
               match[2].toLowerCase()!==op.codigo)
-            throw Error('Outro recebimento V2 esta pendente. Retome primeiro.');
+            throw Error('Outro recebimento está pendente. Retome-o primeiro.');
         }
         return await QC_receberV2370(op,senha,sessao);
       }
       const match=QC_CODIGO_V2_370.exec(texto);
-      if (!match) throw Error('Codigo de transferencia V2 invalido.');
+      if (!match) throw Error('Código de transferência inválido.');
       await QC_liberacaoV2370('transferencias');
       const id=match[1].toLowerCase(),codigo=match[2].toLowerCase();
       const consulta=await QC_post191('qc_transferir_v2_consultar',{
         idTransferencia:id,codigo});
       if (consulta.status!=='PRONTA'||consulta.versao!=='V2')
-        throw Error('Transferencia V2 nao esta pronta: '+String(consulta.status));
+        throw Error('Transferência ainda não está pronta: '+String(consulta.status));
       const valor=Number(consulta.valorEnviado);
       if (!Number.isSafeInteger(valor)||valor<1||valor>10000)
-        throw Error('Valor V2 recebido inválido.');
+        throw Error('Valor recebido inválido.');
       const confirmou=await QC_confirmarTransferencia332({
-        titulo:'Confirmar recebimento V2',destaque:QC_formatoValor291(valor),
-        linhas:['O servidor verificara o codigo antes de assinar novas fichas.'],
+        titulo:'Confirmar recebimento',destaque:QC_formatoValor291(valor),
+        linhas:['O servidor verificará o código antes de assinar novas fichas.'],
         rotulo:'Receber Qc$'
       });
       if (!confirmou) return {status:'CANCELADO'};
@@ -2543,18 +2543,18 @@ function QC_confirmarTransferencia332(opcoes) {
         fichasEntrada:op.fichasEntrada,trocoCego:op.trocoCego,
         devolucaoCega:op.devolucaoCega});
       if (r.status==='RESGATE_V2_PENDENTE_ASSINATURA')
-        return {status:'PENDENTE',mensagem:'Assinatura V2 pendente. Retome este pedido.'};
+        return {status:'PENDENTE',mensagem:'Assinatura pendente. Retome este pedido.'};
       if (r.status==='RESGATES_V2_BLOQUEADOS'||r.status==='FICHA_V2_INDISPONIVEL')
-        throw Error('Resgate V2 indisponivel; preserve o pedido e confira o servidor.');
+        throw Error('Resgate indisponível; preserve o pedido e confira o servidor.');
       // PASSO 385: nao ocultar a resposta de erro tentando consultar de novo.
       // O pedido local cifrado e mantido com o MESMO identificador.
       if (!r || r.status==='ERRO' || ![
           'RESGATE_PENDENTE','RESGATE_CANCELAMENTO_SOLICITADO',
           'RESGATE_CANCELAMENTO_APROVADO','RESGATE_CONFIRMADO','RESGATE_CANCELADO'
         ].includes(r.status)) {
-        throw Error('Servidor nao confirmou a criacao do resgate V2: '+
+        throw Error('O servidor não confirmou a criação do resgate: '+
           String(r?.mensagem||r?.status||'Resposta invalida')+
-          '. Retome este mesmo pedido no acompanhamento; nao crie outro.');
+          '. Retome este mesmo pedido no acompanhamento; não crie outro.');
       }
       r=await QC_postResgate278('qc_resgate_v2_consultar',pedido);
     }
@@ -2562,15 +2562,15 @@ function QC_confirmarTransferencia332(opcoes) {
         'RESGATE_CANCELAMENTO_APROVADO','RESGATE_CONFIRMADO','RESGATE_CANCELADO']
         .includes(r.status)||r.versao!=='V2'||r.idResgate!==op.idResgate||
         Number(r.valorResgate)!==op.valorResgate||Number(r.valorTroco)!==op.valorTroco)
-      throw Error('Resgate V2 ainda nao confirmado. Retome o mesmo pedido: '+
+      throw Error('Resgate ainda não confirmado. Retome o mesmo pedido: '+
         String(r.status||'?'));
     if (op.privadasTroco.length && !Array.isArray(r.assinaturasTroco))
-      return {status:'PENDENTE',mensagem:'Troco V2 ainda indisponivel; retome depois.'};
+      return {status:'PENDENTE',mensagem:'Troco ainda indisponível; retome depois.'};
     await QC_gravarAssinadasV2370('RS-T-'+op.idResgate,
       op.privadasTroco,r.assinaturasTroco||[],senha,sessao);
     if (r.status==='RESGATE_CANCELADO') {
       if (!Array.isArray(r.assinaturasDevolucao))
-        return {status:'PENDENTE',mensagem:'Devolucao V2 ainda indisponivel.'};
+        return {status:'PENDENTE',mensagem:'Devolução ainda indisponível.'};
       await QC_gravarAssinadasV2370('RS-D-'+op.idResgate,
         op.privadasDevolucao,r.assinaturasDevolucao,senha,sessao);
       localStorage.removeItem(QC_chaveResgateV2370(op.idResgate));
@@ -2586,7 +2586,7 @@ function QC_confirmarTransferencia332(opcoes) {
   window.QC_solicitarResgate278=async function(valor,chavePix) {
     if (!QC_fichasDisponiveisV2370())
       return QC_v1SolicitarResgate370(valor,chavePix);
-    if (QC_movV2Ocupado370) throw Error('Outra movimentacao V2 em andamento.');
+    if (QC_movV2Ocupado370) throw Error('Outra movimentação em andamento.');
     QC_movV2Ocupado370=true;
     try {
       const sessao=dadosDaSessao(),senha=await obterSenha265();
@@ -2594,21 +2594,21 @@ function QC_confirmarTransferencia332(opcoes) {
       memorizarSenha265(senha,sessao);
       const valorN=Number(valor),pix=QC_pixNormalizar334(chavePix);
       if (!Number.isSafeInteger(valorN)||valorN<1||valorN>10000)
-        throw Error('Resgate V2: informe um valor inteiro de 1 a 10.000 Qc$.');
+        throw Error('Informe um valor inteiro de 1 a 10.000 Qc$ para o resgate.');
       QC_conferirMemoriaV2370(sessao);
       const fichas=QC_fichasDisponiveisV2370();
       const plano=QC_planejarComposicaoV2366(fichas.map(f=>f.valor),valorN);
       if (plano.status!=='OK') throw Error(plano.mensagem||plano.status);
       const devolucao=QC_decomporTrocoV2366(valorN);
       if (plano.indicesSelecionados.length>20||plano.fichasTroco.length>20||
-          devolucao.length>20) throw Error('Resgate V2 acima de 20 fichas.');
+          devolucao.length>20) throw Error('Resgate acima de 20 fichas.');
       await QC_liberacaoV2370('resgates');
       const confirmou=await QC_confirmarTransferencia332({
-        titulo:'Confirmar resgate V2',destaque:QC_formatoValor291(valorN),
+        titulo:'Confirmar resgate',destaque:QC_formatoValor291(valorN),
         linhas:[pix ? 'Chave Pix informada: '+pix :
             'Sem chave Pix. Combine o pagamento fora do aplicativo.',
-          'Somente o tesoureiro confirmara o pagamento.',
-          'As fichas ficam reservadas ate a conclusao ou cancelamento autorizado.'],
+          'Somente o tesoureiro confirmará o pagamento.',
+          'As fichas ficam reservadas até a conclusão ou o cancelamento autorizado.'],
         rotulo:'Solicitar resgate'
       });
       if (!confirmou) return {status:'CANCELADO_PELO_USUARIO'};
@@ -2640,7 +2640,7 @@ function QC_confirmarTransferencia332(opcoes) {
     const sessao=dadosDaSessao();
     if (sessao.token!==sessionStorage.getItem('QC_TOKEN_SESSAO_TESTE') ||
         sessao.id!==localStorage.getItem('QC_ID_CARTEIRA'))
-      throw Error('A sessao mudou durante a conferencia de resgates.');
+      throw Error('A sessão mudou durante a conferência de resgates.');
     const prefixo=QC_RS_V2_370+sessao.id+'_';
     const registrados=new Set(pedidos.map(p=>String(p.idResgate).toLowerCase()));
     for (const chave of Object.keys(localStorage)) {
@@ -2657,7 +2657,7 @@ function QC_confirmarTransferencia332(opcoes) {
   };
   window.QC_retomarResgate278=async function(id) {
     const chave=QC_chaveResgateV2370(id);
-    if (!localStorage.getItem(chave)) throw Error('Solicitacao nao encontrada nesta carteira.');
+    if (!localStorage.getItem(chave)) throw Error('Solicitação não encontrada nesta carteira.');
     const sessao=dadosDaSessao(),senha=await obterSenha265();
     if (!senha) return {status:'CANCELADO_PELO_USUARIO'};
     const op=await QC_lerMovV2370(chave,senha,'RS');
@@ -2665,11 +2665,11 @@ function QC_confirmarTransferencia332(opcoes) {
   };
   window.QC_pedirCancelamentoResgate278=async function(id) {
     if (!localStorage.getItem(QC_chaveResgateV2370(id)))
-      throw Error('Solicitacao nao encontrada nesta carteira.');
+      throw Error('Solicitação não encontrada nesta carteira.');
     const r=await QC_postResgate278('qc_resgate_v2_pedir_cancelamento',{
       idResgate:id});
     if (!['CANCELAMENTO_SOLICITADO','PENDENTE'].includes(r.status))
-      throw Error('Cancelamento V2 nao registrado: '+String(r.status));
+      throw Error('Cancelamento não registrado: '+String(r.status));
     return r;
   };
   window.QC_resgatesSemConfirmacaoLocal278=function() {
@@ -2707,7 +2707,7 @@ function QC_confirmarTransferencia332(opcoes) {
       titulo.style.marginTop = "0";
       const descricao = document.createElement("p");
       descricao.textContent = "Informe a senha que protege suas fichas. " +
-        "Ela sera mantida apenas nesta aba durante a sessao.";
+        "Ela será mantida apenas nesta aba durante a sessão.";
       descricao.style.fontSize = "14px";
       const entrada = document.createElement("input");
       entrada.type = "password";
@@ -2854,49 +2854,31 @@ function QC_confirmarTransferencia332(opcoes) {
       if(faixa) faixa.hidden=(estado&&estado.ambiente)!=='TESTE';
       if (estado?.status!=='OK'||estado.geracao!=='V2'||
           estado.corteConfirmado!==true)
-        throw Error('Saldo operacional nao foi liberado pelo servidor.');
+        throw Error('Saldo operacional não foi liberado pelo servidor.');
       if (dadosDaSessao().id!==id||dadosDaSessao().token!==token)
-        throw Error('Sessao alterada durante a conferencia.');
+        throw Error('Sessão alterada durante a conferência.');
       // Limpeza unica dos dados de teste apos corte financeiro servidor.
       if(estado.ambiente==='REAL_PENDENTE' && estado.testesEncerrados===true &&
          localStorage.getItem('QC_V2_TESTE_LIMPO_377_'+id)!=='SIM') {
-        // O corte ja foi CONFIRMADO pelo servidor. Apagar SOMENTE os dados
-        // FINANCEIROS de teste desta carteira, preservando login e identidade.
-        const nomes=[
-          'QC_FICHAS_ASSINADAS_V1_'+id,
-          'QC_FICHAS_CEGAS_PENDENTES_V1_'+id,
-          'QC_DOACAO_PENDENTE_V1_'+id,
-          'QC_TRANSFERENCIA_ENVIO_V1_'+id,
-          'QC_TRANSFERENCIA_RESGATE_V1_'+id,
-          'QC_FICHAS_ASSINADAS_V2_'+id,
+        const nomes=['QC_FICHAS_ASSINADAS_V2_'+id,
           'QC_FICHAS_CEGAS_PENDENTES_V2_'+id,
           'QC_DOACAO_PENDENTE_V2_'+id,
           'QC_TRANSFERENCIA_ENVIO_V2_'+id,
-          'QC_TRANSFERENCIA_RESGATE_V2_'+id,
-          'QC_HISTORICO_LOCAL_V1_'+id,
-          'QC_MIGRACAO_SENHA_291_'+id,
-          'QC_CARTEIRA_TESTE',
-          'QC_LOTE_CEGAS_PENDENTES_V2'
-        ];
-        const prefixos=[
-          'QC_RESGATE_LOCAL_V1_'+id+'_',
-          'QC_RESGATE_LOCAL_V2_'+id+'_'
-        ];
+          'QC_TRANSFERENCIA_RESGATE_V2_'+id];
+        for(const k of nomes)localStorage.removeItem(k);
+        const prefixo='QC_RESGATE_LOCAL_V2_'+id+'_';
         const extras=[];
         for(let i=0;i<localStorage.length;i++){
-          const k=localStorage.key(i);
-          if(k && prefixos.some(p=>k.startsWith(p)))extras.push(k);
+          const k=localStorage.key(i);if(k&&k.startsWith(prefixo))extras.push(k);
         }
-        nomes.concat(extras).forEach(k=>localStorage.removeItem(k));
-        // Preserva QC_ID_CARTEIRA, QC_NOME_CARTEIRA, senha/sessao,
-        // e as chaves de acesso do PWA.
+        extras.forEach(k=>localStorage.removeItem(k));
         localStorage.setItem('QC_V2_TESTE_LIMPO_377_'+id,'SIM');
       }
       memorizarSenha265(segredo,{id,token});
       await QC_conferirV2365(id,token,segredo);
       if (!memoriaV2365||memoriaV2365.id!==id||memoriaV2365.token!==token||
           memoriaV2365.erro||!Array.isArray(memoriaV2365.fichas))
-        throw Error('Nao foi possivel conferir as fichas.');
+        throw Error('Não foi possível conferir as fichas.');
       renderizar();
       aviso.textContent='✅ Saldo atualizado.';
     } catch(erro) {
@@ -2940,7 +2922,7 @@ function QC_confirmarTransferencia332(opcoes) {
     const texto=localStorage.getItem('QC_FICHAS_ASSINADAS_V2_'+id);
     const dados=JSON.parse(texto || '{}');
     if (!dados || typeof dados!=='object'||Array.isArray(dados))
-      throw Error('Armazenamento de fichas invalido. Nenhum dado foi alterado.');
+      throw Error('Armazenamento de fichas inválido. Nenhum dado foi alterado.');
     return {texto,registros:dados};
   }
   async function QC_validarBackupV2374(registros,senha) {
@@ -2954,16 +2936,16 @@ function QC_confirmarTransferencia332(opcoes) {
           ![1,2,5,10,50].includes(valor) ||
           ficha.idChave!=='QC-'+valor+'-V2' ||
           !/^[0-9a-f]{1024}$/i.test(ficha.assinaturaHex||''))
-        throw Error('Arquivo contem ficha V2 invalida.');
+        throw Error('O arquivo contém uma ficha inválida.');
       const mensagemHex=String(ficha.mensagemHex||'').trim().toLowerCase();
       const bytes=deHex(mensagemHex);
       if (bytes.length<80||bytes.length>512)
-        throw Error('Conteudo da ficha V2 fora do tamanho permitido.');
+        throw Error('Conteúdo da ficha fora do tamanho permitido.');
       const conteudo=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(32));
       const rx=/^QUINTOSCOIN\|V2\|(1|2|5|10|50)\|(QC-(?:1|2|5|10|50)-V2)\|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
       const partes=rx.exec(conteudo);
       if (!partes||Number(partes[1])!==valor||partes[2].toUpperCase()!==ficha.idChave)
-        throw Error('Conteudo da ficha V2 inconsistente.');
+        throw Error('Conteúdo da ficha inconsistente.');
       return {chave,registro,mensagemHex,assinaturaHex:ficha.assinaturaHex.toLowerCase(),valor};
     });
     const hashes=new Set();
@@ -2979,15 +2961,15 @@ function QC_confirmarTransferencia332(opcoes) {
         body:JSON.stringify({acao:'qc_consultar_gastos_v2_lote',
           fichas:lote.map(x=>({mensagemHex:x.mensagemHex,assinaturaHex:x.assinaturaHex}))})
       });
-      if (!res.ok) throw Error('Servidor de verificacao indisponivel.');
+      if (!res.ok) throw Error('Servidor de verificação indisponível.');
       const resposta=await res.json();
       if(resposta?.status!=='OK'||resposta.versao!=='V2'||
           !Array.isArray(resposta.resultados)||resposta.resultados.length!==lote.length)
-        throw Error('Servidor nao validou integralmente as fichas.');
+        throw Error('O servidor não validou todas as fichas.');
       resposta.resultados.forEach((r,i)=>{
         if (!r||!['DISPONIVEL','GASTA'].includes(r.status)||
             Number(r.valor)!==lote[i].valor)
-          throw Error('Assinatura ou disponibilidade de ficha nao confirmada.');
+          throw Error('Assinatura ou disponibilidade da ficha não confirmada.');
         lote[i].situacao=r.status;
       });
     }
@@ -3004,14 +2986,14 @@ function QC_confirmarTransferencia332(opcoes) {
         throw Error('Conclua ou recupere as operacoes pendentes antes do backup.');
       const dados=QC_registrosV2374(s.id);
       const registros=Object.entries(dados.registros);
-      if (!registros.length) throw Error('Ainda nao existem fichas para salvar.');
+      if (!registros.length) throw Error('Ainda não existem fichas para salvar.');
       if (registros.length>2000) throw Error('Quantidade de fichas acima do limite de backup.');
       const senha=await obterSenha265();
       if (!senha) return;
       const validadas=await QC_validarBackupV2374(registros,senha);
       if(dadosDaSessao().id!==s.id||dadosDaSessao().token!==s.token||
           QC_registrosV2374(s.id).texto!==dados.texto)
-        throw Error('Carteira alterada durante a preparacao do backup.');
+        throw Error('Carteira alterada durante a preparação do backup.');
       const pacote={formato:'QUINTOSCOIN_BACKUP_ASSINADAS_V2',versao:2,
         idCarteira:s.id,criadoEm:new Date().toISOString(),
         registrosCifrados:Object.fromEntries(registros)};
@@ -3077,7 +3059,7 @@ function QC_confirmarTransferencia332(opcoes) {
       aviso.textContent='Entre na carteira primeiro.';return;
     }
     if (QC_pendenciasV2374(inicial.id)) {
-      aviso.textContent='⚠️ Conclua as operacoes V2 pendentes antes de recuperar fichas.';return;
+      aviso.textContent='⚠️ Conclua as operações pendentes antes de recuperar fichas.';return;
     }
     const senha=await obterSenha265();
     if (!senha) return;
@@ -3094,7 +3076,7 @@ function QC_confirmarTransferencia332(opcoes) {
             pacote.versao!==2||pacote.idCarteira!==inicial.id||
             !pacote.registrosCifrados||typeof pacote.registrosCifrados!=='object'||
             Array.isArray(pacote.registrosCifrados))
-          throw Error('Backup nao pertence a esta carteira ou formato invalido.');
+          throw Error('O backup não pertence a esta carteira ou tem formato inválido.');
         const entradas=Object.entries(pacote.registrosCifrados);
         if(!entradas.length||entradas.length>2000)
           throw Error('Quantidade de fichas de backup invalida.');
@@ -3105,7 +3087,7 @@ function QC_confirmarTransferencia332(opcoes) {
           if(!/Senha da ficha incorreta ou backup danificado/i.test(String(erro.message||erro)))
             throw erro;
           const anterior=await QC_perguntarSenhaBackup374();
-          if(!anterior) throw Error('Recuperacao cancelada.');
+          if(!anterior) throw Error('Recuperação cancelada.');
           senhaBackup=anterior;
           importadas=await QC_validarBackupV2374(entradas,senhaBackup);
         }
@@ -3119,25 +3101,25 @@ function QC_confirmarTransferencia332(opcoes) {
           !idsExistentes.has(x.mensagemHex));
         if(!novas.length) {
           aviso.textContent='Nenhuma ficha nova: '+repetidas.length+
-            ' ja presentes, '+gastas.length+' ja gastas.';
+            'já presentes, '+gastas.length+'já gastas.';
           return;
         }
         if(typeof window.QC_dialogoQuintos338!=='function')
-          throw Error('Modal seguro de recuperacao indisponivel.');
+          throw Error('Janela de recuperação indisponível.');
         const autorizado=await window.QC_dialogoQuintos338({
           titulo:'Recuperar fichas assinadas',
-          texto:'O servidor validou as assinaturas. Deseja importar apenas as fichas disponiveis?',
+          texto:'O servidor validou as assinaturas. Deseja importar apenas as fichas disponíveis?',
           detalhes:[
             {rotulo:'NOVAS FICHAS',valor:String(novas.length)},
             {rotulo:'TOTAL A RECUPERAR',valor:QC_formatoValor291(novas.reduce((n,x)=>n+x.valor,0))},
-            {rotulo:'JA PRESENTES',valor:String(repetidas.length)},
-            {rotulo:'JA GASTAS — IGNORADAS',valor:String(gastas.length)}
+            {rotulo:'JÁ PRESENTES',valor:String(repetidas.length)},
+            {rotulo:'JÁ GASTAS — IGNORADAS',valor:String(gastas.length)}
           ],confirmarTexto:'Recuperar fichas',cancelarTexto:'Cancelar'
         });
-        if(!autorizado) {aviso.textContent='Recuperacao cancelada.';return;}
+        if(!autorizado) {aviso.textContent='Recuperação cancelada.';return;}
         const reconfirmadas=await QC_validarBackupV2374(novas.map(x=>[x.chave,x.registro]),senhaBackup);
         if (reconfirmadas.some(x=>x.situacao!=='DISPONIVEL'))
-          throw Error('Situacao de uma ficha mudou. Nenhum registro foi importado.');
+          throw Error('A situação de uma ficha mudou. Nenhum registro foi importado.');
         if(dadosDaSessao().id!==inicial.id||dadosDaSessao().token!==inicial.token||
             QC_registrosV2374(inicial.id).texto!==atual.texto||
             QC_pendenciasV2374(inicial.id))
@@ -3166,7 +3148,7 @@ function QC_confirmarTransferencia332(opcoes) {
           await QC_conferirSaldo291();
           aviso.textContent='✅ Recuperadas '+novas.length+' fichas disponíveis. Saldo atualizado.';
         }catch(erro) {
-          aviso.textContent='✅ Fichas salvas. Conferencia de saldo pendente: '+
+          aviso.textContent='✅ Fichas salvas. Conferência de saldo pendente: '+
             String(erro.message||erro);
         }
       }catch(erro){aviso.textContent='⚠️ Nenhuma ficha importada: '+String(erro.message||erro);}
@@ -3236,11 +3218,11 @@ function QC_confirmarTransferencia332(opcoes) {
       }else if(obj&&typeof obj==="object"&&!Array.isArray(obj)) {
         const alterado={};
         for(const [chaveFicha,registro] of Object.entries(obj)) {
-          if(!cifrado(registro)) throw Error("Registro local nao reconhecido: "+chave);
+          if(!cifrado(registro)) throw Error("Registro local não reconhecido: "+chave);
           alterado[chaveFicha]=await QC_cifrar271(await abrir(registro,antiga),nova);
         }
         novos[chave]=JSON.stringify(alterado);
-      }else throw Error("Estrutura criptografada nao reconhecida.");
+      }else throw Error("Estrutura criptografada não reconhecida.");
     }
     // Prepare todas as cifragens ANTES de escrever. O marcador preserva os
     // valores originais para uma eventual interrupcao entre as gravacoes.
@@ -3269,7 +3251,7 @@ function QC_confirmarTransferencia332(opcoes) {
   };
   window.QC_aposLogin291=async function(senhaLogin) {
     const sessao=dadosDaSessao();
-    if(!sessao.id||!sessao.token||!senhaLogin) throw Error("Sessao nao autenticada.");
+    if(!sessao.id||!sessao.token||!senhaLogin) throw Error("Sessão não autenticada.");
     QC_recuperarMigracao291(sessao.id);
     const chaves=QC_chavesMigracao291(sessao.id);
     let primeira=null;
