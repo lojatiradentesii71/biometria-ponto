@@ -279,7 +279,8 @@
     status('Conferindo o encerramento. Não repita a operação...');
     try{
       const r=await requisitar('qc_arrec_encerrar312',{
-        codigoQR:leitura.qr,idSessao:leitura.idSessao,dinheiroFisico:v
+        codigoQR:leitura.qr,idSessao:leitura.idSessao,dinheiroFisico:v,
+        tokenSessao:sessionStorage.getItem('QC_TOKEN_SESSAO_TESTE')
       });
       if(!['ENCERRADA','SIMULADO'].includes(r.status))throw Error(r.mensagem||'Fechamento não confirmado.');
       paineis('qcArFechada312');
