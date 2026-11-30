@@ -462,7 +462,7 @@ qcCartaoReceber293.appendChild(qcConfirmacaoReceber293);
 const qcPedidosReceber295 = document.createElement("div");
 qcPedidosReceber295.id = "qcPedidosReceber295";
 qcPedidosReceber295.setAttribute("role", "region");
-qcPedidosReceber295.setAttribute("aria-label", "Solicitacoes de recebimento");
+qcPedidosReceber295.setAttribute("aria-label", "Solicitações de recebimento");
 qcPedidosReceber295.style.display = "none";
 qcCartaoReceber293.insertBefore(
   qcPedidosReceber295, qcConfirmacaoReceber293
@@ -643,19 +643,19 @@ window.QC_mostrarRecebimentoConcluido300 = function(dados) {
     mensagem.textContent="Conferindo assinaturas, gastos e fichas disponiveis...";
     try {
       if (typeof window.QC_atualizarSaldoReal202 !== "function") {
-        throw Error("Modulo de conferencia de saldo indisponivel.");
+        throw Error("Módulo de conferência de saldo indisponível.");
       }
       await window.QC_atualizarSaldoReal202();
       if (localStorage.getItem("QC_ID_CARTEIRA") !== carteiraConclusao ||
           sessionStorage.getItem("QC_TOKEN_SESSAO_TESTE") !== sessaoConclusao) {
-        throw Error("A carteira ou sessao mudou durante a conferencia.");
+        throw Error("A carteira ou sessão mudou durante a conferência.");
       }
       QC_fecharModalReceber();
       // A ficha ja foi recebida; retirar o indicador de pedidos quando possivel.
       QC_atualizarIndicadorReceber300().catch(() => {});
     } catch (erro) {
       // Nao oferecer outra emissao: os creditos ja foram assinados e salvos.
-      mensagem.textContent="✅ Fichas recebidas. Nao foi possivel conferir o saldo: " +
+      mensagem.textContent="✅ Fichas recebidas. Não foi possível conferir o saldo: " +
         String(erro?.message || erro) + ". Toque em OK para tentar a consulta novamente.";
       ok.disabled=false;
       ok.textContent="OK";
@@ -765,7 +765,7 @@ async function QC_verificarIndicadoresAuto393() {
   } catch (erro) {
     // Na falha de rede, conservar a ultima cor confirmada.
     // O proximo ciclo consulta novamente sem alterar saldos nem fichas.
-    console.warn("QuintosCoin: verificacao automatica de indicadores", erro);
+    console.warn("QuintosCoin: verificação automática de indicadores", erro);
   } finally {
     qcIndicadoresAutoEmAndamento393 = false;
   }
@@ -817,8 +817,8 @@ function QC_exibirLiberacao392(pedido, iniciar) {
     // Se o navegador carregou um qc-fichas.js anterior ao Passo 394,
     // ele nao entende o auto-recebimento e nao inicia o processamento.
     if (window.QC_RECEBIMENTO_AUTOMATICO_394 !== true) {
-      mensagem.textContent = "O módulo qc-fichas.js está desatualizado. " +
-        "Recarregue esta página após atualizar qc-fichas.js?v=394 no index.html. " +
+      mensagem.textContent = "O módulo de fichas está desatualizado. " +
+        "Atualize a página do aplicativo e tente novamente. " +
         "Nenhuma ficha foi movimentada.";
       return;
     }
@@ -832,14 +832,14 @@ function QC_exibirLiberacao392(pedido, iniciar) {
     const concluir=async()=>{
       if(token!==sessionStorage.getItem("QC_TOKEN_SESSAO_TESTE")||
          id!==localStorage.getItem("QC_ID_CARTEIRA"))
-        throw Error("Sessao alterada durante o recebimento.");
+        throw Error("Sessão alterada durante o recebimento.");
       if(typeof window.QC_atualizarSaldoReal202!=="function")
-        throw Error("Conferencia de saldo indisponivel.");
+        throw Error("Conferência de saldo indisponível.");
       mensagem.textContent="Fichas recebidas. Conferindo saldo...";
       await window.QC_atualizarSaldoReal202();
       if(token!==sessionStorage.getItem("QC_TOKEN_SESSAO_TESTE")||
          id!==localStorage.getItem("QC_ID_CARTEIRA"))
-        throw Error("Sessao alterada durante a conferencia.");
+        throw Error("Sessão alterada durante a conferência.");
       qcRecebimentoOcupado392=false;
       spinner.style.display="none";
       QC_fecharModalReceber();
@@ -938,11 +938,11 @@ async function QC_carregarPedidosReceber295() {
       // A V1 pertence exclusivamente ao piloto historico. Nao emitir V1.
       if (idEmissao && p.versaoEmissao !== "V2") {
         permitir = false;
-        descricao.textContent = "Emissao indisponivel para recebimento.";
+        descricao.textContent = "Emissão indisponível para recebimento.";
       }
       if (jaRecebidoLocal && situacao === "PRONTA") {
-        descricao.textContent = "As fichas desta emissao ja foram armazenadas " +
-          "neste aparelho. Confira o saldo; nao prepare novas fichas.";
+        descricao.textContent = "As fichas desta emissão já foram armazenadas " +
+          "neste aparelho. Confira o saldo; não prepare novas fichas.";
       } else if (situacao === "CONFERIR") {
         descricao.textContent = p.mensagem ||
           "Os registros desta emissão precisam de conferência. Nenhuma assinatura será solicitada.";
@@ -987,9 +987,9 @@ async function QC_carregarPedidosReceber295() {
             if(!/^QC-EM-[0-9a-f-]{36}$/i.test(emissao)||
                versaoEmissao!=="V2")
               throw Error(preparado?.mensagem||
-                "A emissão V2 ainda não foi confirmada pelo servidor.");
+                "A emissão ainda não foi confirmada pelo servidor.");
           }
-          if(versaoEmissao!=="V2") throw Error("Emissão V2 indisponível.");
+          if(versaoEmissao!=="V2") throw Error("Emissão indisponível.");
           opcoes392.aoProgresso?.("Autorização conferida. Iniciando proteção das fichas...");
           const pronto={...p,idEmissao:emissao,
             versaoEmissao:"V2",valor,status:"AUTORIZADA"};
@@ -1313,7 +1313,7 @@ function QC_matrizQR275(texto) {
   const capacidade = blocosInfo.reduce((s,b)=>s+b[1],0);
   // V10: cabecalho de 4 bits + comprimento de 16 bits + carga em bytes.
   if (bytes.length < 1 || bytes.length > capacidade-3) {
-    throw Error("Codigo QR fora da capacidade local.");
+    throw Error("Código QR fora da capacidade local.");
   }
   const bits = [];
   const addBits = (valor,qtd) => {
@@ -1444,7 +1444,7 @@ function QC_desenharQR275(elemento, texto) {
   svg.setAttribute("width","252");
   svg.setAttribute("height","252");
   svg.setAttribute("role","img");
-  svg.setAttribute("aria-label","QR Code de transferencia QuintosCoin");
+  svg.setAttribute("aria-label","QR Code de transferência QuintosCoin");
   const fundo=document.createElementNS(svgNS,"rect");
   fundo.setAttribute("width",String(tamanho+8));
   fundo.setAttribute("height",String(tamanho+8));
@@ -1849,7 +1849,7 @@ qcBotaoTransferir275.addEventListener("click", () => {
   qcEnviar275.textContent = pendente ? "Retomar envio" : "Continuar";
   QC_mostrarAbaTransferencia275("enviar");
   if (pendente) qcAvisoTransferir275.textContent =
-    "Uma transferencia anterior foi preservada. Retome para exibir o QR Code.";
+    "Uma transferência anterior foi preservada. Retome-a para exibir o QR Code.";
   qcModalTransferir275.style.display = "flex";
   if (!pendente) qcValorEnviar275.focus();
 });
@@ -1865,19 +1865,19 @@ document.getElementById("qcAbaReceber275")
 function QC_mostrarCodigo275(retorno) {
   qcCodigoCompartilhar275 = String(retorno.codigoQR || "");
   if (!/^QC[12]\|[0-9a-f-]{36}\|[0-9a-f]{64}$/i.test(qcCodigoCompartilhar275)) {
-    throw Error("Codigo de transferencia inesperado.");
+    throw Error("Código de transferência inesperado.");
   }
   QC_desenharQR275(qcImagemQR275, qcCodigoCompartilhar275);
   qcResultadoEnvio275.hidden = false;
   qcValorEnviar275.disabled = true;
   qcEnviar275.textContent = "Retomar envio";
   qcAvisoTransferir275.textContent =
-    "Transferencia preparada. Mostre o QR Code ou copie o codigo.";
+    "Transferência preparada. Mostre o QR Code ou copie o código.";
 }
 qcEnviar275.addEventListener("click", async () => {
   if (qcTrabalhando275) return;
   if (typeof window.QC_transferirCriar275 !== "function") {
-    qcAvisoTransferir275.textContent = "Atualize a pagina; modulo de fichas nao carregado.";
+    qcAvisoTransferir275.textContent = "Atualize a página; módulo de fichas não carregado.";
     return;
   }
   const pendente = typeof window.QC_transferenciaPendente275 === "function" &&
@@ -1889,11 +1889,11 @@ qcEnviar275.addEventListener("click", async () => {
   }
   qcTrabalhando275 = true;
   qcEnviar275.disabled = true;
-  qcAvisoTransferir275.textContent = "Preparando transferencia protegida...";
+  qcAvisoTransferir275.textContent = "Preparando transferência protegida...";
   try {
     const retorno = await window.QC_transferirCriar275(valor);
     if (retorno.status === "PRONTA") QC_mostrarCodigo275(retorno);
-    else if (retorno.status === "CANCELADO") qcAvisoTransferir275.textContent="Operacao cancelada.";
+    else if (retorno.status === "CANCELADO") qcAvisoTransferir275.textContent="Operação cancelada.";
     else qcAvisoTransferir275.textContent = String(retorno.status);
   } catch (err) {
     qcAvisoTransferir275.textContent = "⚠️ " + String(err.message || err);
@@ -1910,7 +1910,7 @@ document.getElementById("qcCopiarTransf275")
     if (!qcCodigoCompartilhar275) return;
     try {
       await navigator.clipboard.writeText(qcCodigoCompartilhar275);
-      qcAvisoTransferir275.textContent="Codigo copiado. Envie somente ao destinatario.";
+      qcAvisoTransferir275.textContent="Código copiado. Envie somente ao destinatário.";
     } catch(_) {
       await QC_dialogoQuintos338({
         titulo:"Copiar código da transferência",
@@ -1959,7 +1959,7 @@ document.getElementById("qcConferirTransf275")
   .addEventListener("click", async () => {
     if (qcTrabalhando275) return;
     qcTrabalhando275 = true;
-    qcAvisoTransferir275.textContent = "Consultando transferencia...";
+    qcAvisoTransferir275.textContent = "Consultando transferência...";
     try {
       const r = await window.QC_transferirConsultar275();
       if (r.status === "CONCLUIDA") {
@@ -1975,7 +1975,7 @@ document.getElementById("qcConferirTransf275")
         QC_mostrarConclusaoTransferencia383("envio",r.valorEnviado);
       } else {
         qcAvisoTransferir275.textContent =
-          "Aguardando recebimento pelo destinatario (" + r.status + ").";
+          "Aguardando recebimento pelo destinatário (" + r.status + ").";
       }
     } catch(err) {
       qcAvisoTransferir275.textContent="⚠️ " + String(err.message||err);
@@ -1984,13 +1984,13 @@ document.getElementById("qcConferirTransf275")
 qcReceber275.addEventListener("click", async () => {
   if (qcTrabalhando275) return;
   if (typeof window.QC_transferirResgatar275 !== "function") {
-    qcAvisoTransferir275.textContent = "Atualize a pagina; modulo de fichas nao carregado.";
+    qcAvisoTransferir275.textContent = "Atualize a página; módulo de fichas não carregado.";
     return;
   }
   QC_pararCamera275();
   qcTrabalhando275=true;
   qcReceber275.disabled=true;
-  qcAvisoTransferir275.textContent = "Conferindo transferencia e preparando as fichas...";
+  qcAvisoTransferir275.textContent = "Conferindo transferência e preparando as fichas...";
   try {
     const retorno = await window.QC_transferirResgatar275(qcValorReceber275.value);
     if (retorno.status === "RECEBIDA") {
@@ -2017,7 +2017,7 @@ document.getElementById("qcLerQR275").addEventListener("click", async () => {
   if (qcLeituraAtiva275 || qcTrabalhando275) return;
   if (typeof BarcodeDetector !== "function" || !navigator.mediaDevices?.getUserMedia) {
     qcAvisoTransferir275.textContent =
-      "Seu navegador nao oferece leitura direta. Copie e cole o codigo no campo.";
+      "Seu navegador não oferece leitura direta. Copie e cole o código no campo.";
     return;
   }
   let detector;
@@ -2047,7 +2047,7 @@ document.getElementById("qcLerQR275").addEventListener("click", async () => {
           if (/^QC[12]\|[0-9a-f-]{36}\|[0-9a-f]{64}$/i.test(valor)) {
             qcValorReceber275.value=valor;
             QC_pararCamera275();
-            qcAvisoTransferir275.textContent="Codigo lido. Toque em Receber QC.";
+            qcAvisoTransferir275.textContent="Código lido. Toque em Receber Qc$.";
             return;
           }
         }
@@ -2057,7 +2057,7 @@ document.getElementById("qcLerQR275").addEventListener("click", async () => {
     capturar();
   } catch(err) {
     QC_pararCamera275();
-    qcAvisoTransferir275.textContent = "Nao foi possivel abrir a camera: " +
+    qcAvisoTransferir275.textContent = "Não foi possível abrir a câmera: " +
       String(err.message||err) + ". Use copiar/colar.";
   }
 });
@@ -2158,7 +2158,7 @@ document.getElementById('qcBtnVincular374').addEventListener('click', async func
   try {
     const conta = await QC_localizarConta291({idCadastro});
     if (localStorage.getItem(QC_ID_LOCAL))
-      throw Error('Ja existe uma carteira vinculada neste dispositivo.');
+      throw Error('Já existe uma carteira vinculada neste dispositivo.');
     localStorage.setItem(QC_ID_LOCAL,conta.idCarteira);
     if (conta.nome) localStorage.setItem('QC_NOME_CARTEIRA_'+conta.idCarteira,conta.nome);
     campo.value='';
@@ -2404,7 +2404,7 @@ const QC_AUTO303 = (() => {
         req.onsuccess = () => { resultado = req.result; };
         transacao.oncomplete = () => { db.close(); resolve(resultado); };
         transacao.onerror = () => { db.close(); reject(transacao.error || Error("Falha ao acessar a chave.")); };
-        transacao.onabort = () => { db.close(); reject(transacao.error || Error("Operacao de chave cancelada.")); };
+        transacao.onabort = () => { db.close(); reject(transacao.error || Error("Operação de chave cancelada.")); };
       } catch (e) { db.close(); reject(e); }
     });
   }
@@ -2623,7 +2623,7 @@ if (resultado.status === "OK") {
 
   try {
     if (typeof window.QC_aposLogin291 !== "function") {
-      throw Error("Modulo do saldo nao carregado.");
+      throw Error("Módulo do saldo não carregado.");
     }
     await window.QC_aposLogin291(senha);
   } catch (erroFichas) {
@@ -2635,9 +2635,9 @@ if (resultado.status === "OK") {
     const msg = document.getElementById("mensagem");
     if (msg) msg.textContent +=
       (msg.textContent ? " " : "") +
-      "⚠️ O navegador nao conseguiu proteger a sessao temporaria. " +
-      "A carteira pedira a senha ao atualizar. Verifique se o armazenamento " +
-      "do site esta permitido no navegador.";
+      "⚠️ O navegador não conseguiu proteger a sessão temporária. " +
+      "A carteira pedirá a senha ao atualizar. Verifique se o armazenamento " +
+      "do site está permitido no navegador.";
   }
 
   // Manter operações financeiras desabilitadas
@@ -3178,7 +3178,7 @@ async function QC_restaurarSessaoTeste() {
     if (!senha) throw Error("Acesso temporario encerrado.");
     const validacao = await QC_validarSessaoServidor(token);
     if (validacao.status !== "OK" || String(validacao.idCarteira) !== id) {
-      throw Error("Sessao nao validada pelo servidor.");
+      throw Error("Sessão não validada pelo servidor.");
     }
     if (sessionStorage.getItem(QC_CHAVE_SESSAO) !== token ||
       localStorage.getItem(QC_ID_LOCAL) !== id) return;
@@ -3217,8 +3217,8 @@ async function QC_restaurarSessaoTeste() {
       ? "CACHE_INDISPONIVEL"
       : "CONFERENCIA_FICHAS";
     QC_mostrarMensagemAcesso(
-      "Nao foi possivel restaurar o acesso automaticamente (" + codigo + "). " +
-      "Entre com sua senha. As fichas nao foram alteradas.", "erro");
+      "Não foi possível restaurar o acesso automaticamente (" + codigo + "). " +
+      "Entre com sua senha. As fichas não foram alteradas.", "erro");
   } finally {
     document.documentElement.classList.remove("qc-restaurando");
   }
@@ -3347,7 +3347,7 @@ document.getElementById("btnConfirmarTrocaSenha")
     }
 
     if (!localStorage.getItem(QC_ID_LOCAL)) {
-      QC_mostrarMensagemTrocaSenha('Carteira nao vinculada neste aparelho.','erro');
+      QC_mostrarMensagemTrocaSenha('Carteira não vinculada neste aparelho.','erro');
       return;
     }
 
@@ -3362,15 +3362,15 @@ document.getElementById("btnConfirmarTrocaSenha")
         const id = localStorage.getItem(QC_ID_LOCAL);
         const autenticacao = await QC_enviarLoginAutomatico(id,atual);
         if (autenticacao.status !== 'OK' || !autenticacao.tokenSessao)
-          throw Error(autenticacao.mensagem || 'Senha atual nao reconhecida.');
+          throw Error(autenticacao.mensagem || 'Senha atual não reconhecida.');
         const validacao = await QC_validarSessaoServidor(autenticacao.tokenSessao);
         if (validacao.status !== 'OK' || validacao.idCarteira !== id)
-          throw Error('Nao foi possivel autenticar a troca de senha.');
+          throw Error('Não foi possível autenticar a troca de senha.');
         token = autenticacao.tokenSessao;
         sessionStorage.setItem(QC_CHAVE_SESSAO, token);
         tokenTemporario374 = true;
       }
-      if (!token) throw Error('Sessao nao encontrada. Entre novamente.');
+      if (!token) throw Error('Sessão não encontrada. Entre novamente.');
       const resultado = await QC_enviarAlteracaoSenhaAutomatico(
         token,atual,nova
       );
@@ -3724,7 +3724,7 @@ async function QC_enviarLoginAutomatico(idCarteira, senha) {
     ) {
       return {
         status: "ERRO",
-        mensagem: "Parâmetros da senha V2 inválidos."
+        mensagem: "Parâmetros da senha inválidos."
       };
     }
 
@@ -4101,8 +4101,8 @@ async function QC_carregarPainelTesoureiro276(tokenSessao) {
       if(dados.ambiente==='TESTE') {
         circulacao.textContent = "Qc$ " + formatoQC2(dados.circulacao);
         lastro.textContent = "R$ 0,00";
-        aviso.textContent = "TESTE SEM DEPOSITO BANCARIO. Valores apenas simulados; " +
-          "nao correspondem ao lastro real.";
+        aviso.textContent = "TESTE SEM DEPÓSITO BANCÁRIO. Valores apenas simulados; " +
+          "não correspondem ao lastro real.";
       } else {
         aviso.textContent = "Valores calculados a partir dos registros. " +
           "Confira separadamente o saldo bancário.";
@@ -4801,15 +4801,15 @@ function QC_confirmarPagamentoPedido(nome, valor) {
   modal.style.display="none";
   modal.innerHTML=`
     <div class="qc-modal-card" role="dialog" aria-modal="true" aria-labelledby="qcTituloResgate278">
-      <div class="qc-modal-topo"><h3 id="qcTituloResgate278">Resgatar QuintosCoin</h3>
+      <div class="qc-modal-topo"><h3 id="qcTituloResgate278">Resgatar Qc$</h3>
         <button type="button" id="qcFecharResgate278" class="qc-modal-fechar" aria-label="Fechar">×</button></div>
-      <p class="qc-modal-texto">Informe quanto deseja resgatar. O pagamento sera combinado com o tesoureiro.</p>
+      <p class="qc-modal-texto">Informe quanto deseja resgatar. O pagamento será combinado com o tesoureiro.</p>
       <div id="qcLimiteResgate333" role="status" aria-live="polite">
         <span class="qc-resgate-rotulo333">Saldo máximo disponível para resgate</span>
         <strong id="qcMaximoResgate333">Conferindo saldo...</strong>
         <small class="qc-resgate-nota333" id="qcNotaResgate333">Calculado pelas fichas disponíveis e verificadas desta carteira.</small>
       </div>
-      <label for="qcValorResgate278" class="qc-label-modal">Valor em QC</label>
+      <label for="qcValorResgate278" class="qc-label-modal">Valor em Qc$</label>
       <input id="qcValorResgate278" class="qc-input-modal" type="number" min="1" step="1"
         inputmode="numeric" placeholder="Exemplo: 20">
       <label for="qcChavePixResgate334" class="qc-label-modal qc-campo-pix334">Sua chave Pix para receber o pagamento (opcional)
@@ -4891,11 +4891,11 @@ function QC_confirmarPagamentoPedido(nome, valor) {
       const saldo=typeof window.QC_saldoDisponivelV2370==='function'
         ? window.QC_saldoDisponivelV2370():null;
       if(!Number.isSafeInteger(saldo)||saldo<0)
-        throw Error('Saldo ainda nao conferido nesta sessao.');
+        throw Error('Saldo ainda não conferido nesta sessão.');
       if(saldo>0){
         const total=window.QC_planejarMovimentoV2366(saldo);
         if(!total||total.status!=='OK')
-          throw Error('Nao foi possivel conferir o limite para resgate.');
+          throw Error('Não foi possível conferir o limite para resgate.');
       }
       maximoResgate333=saldo;
       maximoVisivel333.textContent="Qc$ "+saldo.toLocaleString("pt-BR",{
@@ -4935,7 +4935,7 @@ function QC_confirmarPagamentoPedido(nome, valor) {
   }
   function rotuloEstado(st) {
     return ({PENDENTE:"Aguardando tesoureiro",
-      PREPARADO_LOCAL:"Protegido no aparelho; ainda nao confirmado no servidor",
+      PREPARADO_LOCAL:"Protegido no aparelho; ainda não confirmado no servidor",
       CRIANDO:"Preparando",
       CANCELAMENTO_SOLICITADO:"Cancelamento solicitado",
       CANCELAMENTO_APROVADO:"Aguardando devolucao",
@@ -4947,7 +4947,7 @@ function QC_confirmarPagamentoPedido(nome, valor) {
     b.className="qc-btn-modal-secundario";
     b.addEventListener("click",async()=>{
       if(ocupado) return;
-      ocupado=true;b.disabled=true;status.textContent="Consultando a solicitacao...";
+      ocupado=true;b.disabled=true;status.textContent="Consultando a solicitação...";
       try {await handler();await atualizarMeus();}
       catch(e){status.textContent="⚠️ "+String(e.message||e);}
       finally {ocupado=false;b.disabled=false;}
@@ -4977,12 +4977,12 @@ function QC_confirmarPagamentoPedido(nome, valor) {
           status.textContent=r.status==="CANCELADO" ?
             "✅ Resgate cancelado; fichas devolvidas com seguranca." :
             r.status==="CONFIRMADO" ? "✅ Pagamento confirmado." :
-            "Solicitacao atualizada. Aguardando tesoureiro.";
+            "Solicitação atualizada. Aguardando tesoureiro.";
         }));
       }
       if(!p.possuiRecuperacaoLocal && ["CANCELADO","CRIANDO","CANCELAMENTO_APROVADO"].includes(p.status)){
         const atencao=document.createElement("p");
-        atencao.textContent="Para recuperar fichas, use o aparelho que fez a solicitacao.";
+        atencao.textContent="Para recuperar fichas, use o aparelho que fez a solicitação.";
         item.append(atencao);
       }
       if(p.status==="PENDENTE"){
@@ -4999,7 +4999,7 @@ function QC_confirmarPagamentoPedido(nome, valor) {
           });
           if(!aceito)return;
           await window.QC_pedirCancelamentoResgate278(p.idResgate);
-          status.textContent="Cancelamento solicitado. Aguarde autorizacao do tesoureiro.";
+          status.textContent="Cancelamento solicitado. Aguarde autorização do tesoureiro.";
         }));
       }
       lista.appendChild(item);
@@ -5197,7 +5197,7 @@ function QC_confirmarPagamentoPedido(nome, valor) {
       iniciouSolicitacao336=true;
       saldoARever335=true;
       const r=await window.QC_solicitarResgate278(valor,chavePix);
-      if(r.status==="CANCELADO_PELO_USUARIO") status.textContent="Operacao cancelada.";
+      if(r.status==="CANCELADO_PELO_USUARIO") status.textContent="Operação cancelada.";
       else if(r.status==="PENDENTE" && r.situacao){
         status.textContent="✅ Resgate registrado. Aguarde o tesoureiro. " +
           (chavePix ? "A chave Pix foi informada. " : "Pagamento combinado fora do aplicativo. ")+
@@ -5298,7 +5298,7 @@ function QC_confirmarPagamentoPedido(nome, valor) {
     const dados=await r.json();
     if(token!==sessionStorage.getItem("QC_TOKEN_SESSAO_TESTE"))throw Error("Sessao alterada.");
     if(dados.status==="ERRO"||dados.status==="NAO_AUTORIZADO"){
-      throw Error(dados.mensagem||"Operacao nao autorizada.");
+      throw Error(dados.mensagem||"Operação não autorizada.");
     }
     return dados;
   }
@@ -5378,18 +5378,18 @@ function QC_confirmarPagamentoPedido(nome, valor) {
             try{
               const r=await postar(acao,{idResgate:p.idResgate});
               if(pagamento && r.status!=="RESGATE_CONFIRMADO"){
-                throw Error(r.mensagem||"Confirmacao nao concluida: "+r.status);
+                throw Error(r.mensagem||"Confirmação não concluída: "+r.status);
               }
               if(acao.endsWith("autorizar_cancelamento") &&
                  !["RESGATE_CANCELADO","CANCELAMENTO_PENDENTE_ASSINATURA",
                    "CANCELAMENTO_V2_PENDENTE_ASSINATURA"].includes(r.status)){
-                throw Error(r.mensagem||"Cancelamento nao concluido: "+r.status);
+                throw Error(r.mensagem||"Cancelamento não concluído: "+r.status);
               }
               mensagem.textContent=pagamento ?
                 "✅ Pagamento registrado e QCs extintos." :
                 r.status==="RESGATE_CANCELADO" ?
                 "✅ Cancelamento autorizado. Irmao deve recuperar as fichas na carteira." :
-                "Cancelamento aprovado. Assinaturas pendentes; retomar autorizacao.";
+                "Cancelamento aprovado. Assinaturas pendentes; retomar autorização.";
               await carregar();
               QC_carregarPainelTesoureiro276(sessionStorage.getItem("QC_TOKEN_SESSAO_TESTE"));
             }catch(err){mensagem.textContent="⚠️ "+String(err.message||err);}
@@ -5399,14 +5399,14 @@ function QC_confirmarPagamentoPedido(nome, valor) {
         if(p.status==="PENDENTE"||p.status==="CANCELAMENTO_SOLICITADO"){
           item.append(botao("Confirmar pagamento",
             "qc_resgate_v2_confirmar_pagamento",
-            "Confirma que JA PAGOU R$ "+Number(p.valor).toFixed(2)+" a "+p.nome+
-            " fora do sistema? Esta operacao extingue os QCs definitivamente e reduz o lastro."));
+            "Confirma que JÁ PAGOU R$ "+Number(p.valor).toFixed(2)+" a "+p.nome+
+            " fora do sistema? Esta operação extingue os Qc$ definitivamente e reduz o lastro."));
         }
         if(p.status==="CANCELAMENTO_SOLICITADO"||p.status==="CANCELAMENTO_APROVADO"){
           item.append(botao("Autorizar cancelamento",
             "qc_resgate_v2_autorizar_cancelamento",
             "Confirma que NENHUM pagamento foi realizado a "+p.nome+
-            "? Esta operacao devolve fichas para recuperacao na carteira do irmao."));
+            "? Esta operação devolve fichas para recuperação na carteira do irmão."));
         }
         item.append(mensagem);lista.appendChild(item);
       });
