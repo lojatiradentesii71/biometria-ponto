@@ -199,7 +199,7 @@
     botao.disabled=true;
     try {
       if (typeof window.QC_atualizarSaldoReal202 !== "function") {
-        throw Error("Conferencia de saldo indisponivel nesta versao.");
+        throw Error("Conferência de saldo indisponível nesta versão.");
       }
       if (typeof window.QC_senhaFichas291 === "function" &&
           !window.QC_senhaFichas291()) {
@@ -210,8 +210,8 @@
       ocupada=false;
       fechar();
     } catch(e) {
-      erro("Doacao ja registrada. Nenhuma ficha sera enviada novamente. " +
-        "Nao foi possivel atualizar o saldo: " + String(e.message||e) +
+      erro("Doação já registrada. Nenhuma ficha será enviada novamente. " +
+        "Não foi possível atualizar o saldo: " + String(e.message||e) +
         ". Toque em OK para tentar a consulta novamente.");
     } finally {
       ocupada=false;
