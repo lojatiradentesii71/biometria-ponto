@@ -21,7 +21,7 @@
 
   function deHex(s) {
     if (!/^(?:[0-9a-f]{2})+$/i.test(s)) {
-      throw Error("Hexadecimal invalido.");
+      throw Error("Hexadecimal inválido.");
     }
     return Uint8Array.from(
       s.match(/../g),
@@ -90,7 +90,7 @@
     }
 
     if (r !== UM) {
-      throw Error("Fator de cegamento invalido.");
+      throw Error("Fator de proteção inválido.");
     }
 
     return (t % n + n) % n;
@@ -177,14 +177,14 @@
     }
 
     throw Error(
-      "Nao foi possivel gerar o fator de cegamento."
+      "Não foi possível gerar o fator de proteção."
     );
   }
 
   function chaveArmazenamento(versao = "V1") {
     const id = localStorage.getItem("QC_ID_CARTEIRA");
-    if (!id) throw Error("Carteira nao selecionada.");
-    if (!["V1", "V2"].includes(versao)) throw Error("Versao invalida.");
+    if (!id) throw Error("Carteira não selecionada.");
+    if (!["V1", "V2"].includes(versao)) throw Error("Versão inválida.");
     return "QC_FICHAS_CEGAS_PENDENTES_" + versao + "_" + id;
   }
 
@@ -264,21 +264,21 @@
   function QC_distribuirFichas222(valor) {
     const total = Number(valor);
     if (!Number.isSafeInteger(total) || total < 1) {
-      throw Error("Valor autorizado invalido para V2.");
+      throw Error("Valor autorizado inválido.");
     }
     const fichas = [];
     let restante = total;
     for (const denominacao of [50, 10, 5, 2, 1]) {
       const quantidade = Math.floor(restante / denominacao);
       if (quantidade > 10000 || fichas.length + quantidade > 10000) {
-        throw Error("Numero de fichas excede o limite tecnico da emissao.");
+        throw Error("O número de fichas excede o limite técnico da emissão.");
       }
       for (let i = 0; i < quantidade; i++) fichas.push(denominacao);
       restante -= quantidade * denominacao;
     }
     if (restante !== 0 ||
         fichas.reduce((soma, d) => soma + d, 0) !== total) {
-      throw Error("Composicao V2 divergente do total autorizado.");
+      throw Error("Composição das fichas divergente do total autorizado.");
     }
     return fichas;
   }
@@ -290,7 +290,7 @@
       !/^QC-EM-[0-9a-f-]{36}$/i.test(pedido.idEmissao || "")
     ) {
       if (opcoes392.automatico) opcoes392.aoErro?.(
-        Error("Emissão V2 não reconhecida. Confira o pedido existente."));
+        Error("Emissão não reconhecida. Confira o pedido existente."));
       return; // Emissao V1 historica nao pode preparar fichas novas.
     }
 
@@ -331,7 +331,7 @@
     try {
       if (pendencias("V2")[idEmissao]) {
         mensagem.textContent =
-          "Fichas cegas ja preparadas e protegidas neste celular.";
+          "Fichas protegidas já preparadas neste celular.";
         painel.append(mensagem);
         item.appendChild(painel);
         // PASSO 392: material pendente e recuperado com o MESMO idEmissao.
@@ -402,7 +402,7 @@
             !/^[89a-f][0-9a-f]{1023}$/.test(nHex) ||
             !/^0*10001$/.test(eHex)
           ) {
-            throw Error("Chave publica de " + denominacao +
+            throw Error("Chave pública de " + denominacao +
               " QC indisponivel ou invalida.");
           }
           chaves[denominacao] = {
@@ -460,7 +460,7 @@
 
         const p = pendencias("V2");
         if (p[idEmissao]) {
-          throw Error("Essa emissao ja foi preparada.");
+          throw Error("Essa emissão já foi preparada.");
         }
         p[idEmissao] = cifrado;
         localStorage.setItem(chaveArmazenamento("V2"), JSON.stringify(p));
@@ -631,8 +631,8 @@ async function QC_descriptografar198(cifrado, senha) {
 
 function QC_chaveAssinadas198(versao = "V1") {
   const id = localStorage.getItem("QC_ID_CARTEIRA");
-  if (!id) throw Error("Carteira nao selecionada.");
-  if (!["V1", "V2"].includes(versao)) throw Error("Versao invalida.");
+  if (!id) throw Error("Carteira não selecionada.");
+  if (!["V1", "V2"].includes(versao)) throw Error("Versão inválida.");
   return "QC_FICHAS_ASSINADAS_" + versao + "_" + id;
 }
 
@@ -669,7 +669,7 @@ window.QC_inserirRecebimento198 = function(item, pedido, opcoes392 = {}) {
     !/^QC-EM-[0-9a-f-]{36}$/i.test(pedido.idEmissao || "")
   ) {
     if (opcoes392.automatico) opcoes392.aoErro?.(
-      Error("Recebimento V2 indisponível: autorização incompatível."));
+      Error("Recebimento indisponível: autorização incompatível."));
     return; // Historico V1 somente leitura.
   }
 
@@ -730,10 +730,10 @@ window.QC_inserirRecebimento198 = function(item, pedido, opcoes392 = {}) {
         throw Error("Navegador sem suporte criptografico.");
       }
       const cifrado = pendencias("V2")[idEmissao];
-      if (!cifrado) throw Error("Fichas pendentes nao encontradas.");
+      if (!cifrado) throw Error("Fichas pendentes não encontradas.");
       const aberto = await QC_descriptografar198(cifrado, senha);
       if (aberto?.formato !== "QC_LOTE_CEGAS_PENDENTES_V2") {
-        throw Error("Lote criptografado V2 invalido.");
+        throw Error("Lote criptografado inválido.");
       }
       const fichasPendentes = aberto.fichas;
 
@@ -807,7 +807,7 @@ window.QC_inserirRecebimento198 = function(item, pedido, opcoes392 = {}) {
           !/^[89a-f][0-9a-f]{1023}$/.test(nHex) ||
           !/^0*10001$/.test(eHex)
         ) {
-          throw Error("Chave publica de " + valor + " QC indisponivel.");
+          throw Error("Chave pública de " + valor + " QC indisponivel.");
         }
         const eNormal = eHex.length % 2 ? "0" + eHex : eHex;
         const chave = await crypto.subtle.importKey(
@@ -852,7 +852,7 @@ window.QC_inserirRecebimento198 = function(item, pedido, opcoes392 = {}) {
               deHex(anterior.assinaturaHex), mensagemBytes
             ))
           ) {
-            throw Error("Ficha anteriormente salva nao confere.");
+            throw Error("A ficha anteriormente salva não confere.");
           }
           continue;
         }
@@ -887,7 +887,7 @@ window.QC_inserirRecebimento198 = function(item, pedido, opcoes392 = {}) {
           deHex(assinaturaHex), mensagemBytes
         );
         if (!valido) {
-          throw Error("Ficha rejeitada na verificacao criptografica.");
+          throw Error("Ficha rejeitada na verificação criptográfica.");
         }
 
         // A ficha assinada preserva o anonimato: sem dados do proprietario.
@@ -922,21 +922,21 @@ window.QC_inserirRecebimento198 = function(item, pedido, opcoes392 = {}) {
           } catch (falhaSaldo) {
             if (typeof opcoes392.aoErro === "function")
               opcoes392.aoErro(Error("Fichas recebidas e verificadas, mas a " +
-                "conferencia final do saldo falhou: " + falhaSaldo.message));
+                "conferência final do saldo falhou: " + falhaSaldo.message));
           }
         }
       } else if (typeof window.QC_mostrarRecebimentoConcluido300 === "function") {
         window.QC_mostrarRecebimentoConcluido300({valor:valorAutorizado});
       } else {
         // Compatibilidade se carteira.js estiver em cache antigo.
-        mensagem.textContent = "✅ Fichas V2 recebidas e protegidas. " +
-          "Use Conferir saldo para atualizar as fichas sem recarregar a pagina.";
+        mensagem.textContent = "✅ Fichas recebidas e protegidas. " +
+          "Use Conferir saldo para atualizar as fichas sem recarregar a página.";
       }
     } catch (erro) {
       mensagem.textContent = "⚠️ " + erro.message +
         (armazenadasNestaTentativa
-          ? " Fichas ja gravadas foram preservadas; tente novamente com a mesma senha."
-          : " Nenhuma ficha ja salva foi removida.");
+          ? "As fichas já gravadas foram preservadas; tente novamente com a mesma senha."
+          : "Nenhuma ficha já salva foi removida.");
       botao.disabled = false;
       if (opcoes392.automatico && typeof opcoes392.aoErro === "function")
         opcoes392.aoErro(erro);
