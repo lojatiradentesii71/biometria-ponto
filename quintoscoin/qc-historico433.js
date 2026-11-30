@@ -181,10 +181,10 @@
     const nota=document.createElement('p');
     nota.className='qc-hist-nota433';
     nota.textContent=tipo==='DOACAO'
-      ? 'As doações continuam anônimas. Este histórico é cifrado neste aparelho, ' +
-        'não acompanha o backup das fichas e começa a contar a partir do Passo 433.'
+      ? 'As doações continuam anônimas. Este histórico é protegido neste aparelho, ' +
+        'não acompanha o backup das fichas e registra as doações realizadas após a instalação desta função.'
       : tipo==='TRANSFERENCIA'
-        ? 'Transferências a partir do Passo 436 são identificadas pelo servidor e consultadas ' +
+        ? 'As transferências recentes são identificadas pelo servidor e consultadas ' +
           'por esta carteira. As anteriores podem aparecer somente no histórico local, ' +
           'sem identificação verificável. O servidor não guarda os códigos QR secretos.'
         : 'Pedidos à Loja e transferências identificadas são consultados no servidor. ' +
@@ -375,7 +375,7 @@
     lista.setAttribute('role','status');
     const nota=document.createElement('p');
     nota.className='qc-hist-nota433';
-    nota.textContent='Transferências V2 identificadas; operações anteriores à atualização podem não ter nomes. ' +
+    nota.textContent='Transferências identificadas; operações anteriores à atualização podem não apresentar os nomes. ' +
       'Doações não aparecem nesta consulta.';
     p.append(titulo,lista,nota);
     areaTes.appendChild(p);
