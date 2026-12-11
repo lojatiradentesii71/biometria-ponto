@@ -223,17 +223,65 @@ function mostrarMolduraRosto(caixa, area) {
   });
 }
 
-function desenharCaixaVisual(ctx, caixa, largura, altura) {
-  if (!caixa) return;
-  const esp = Math.max(2, Math.min(largura, altura) * 0.005);
-  ctx.save();
-  ctx.strokeStyle = "rgba(0,0,0,0.85)";
-  ctx.lineWidth = esp * 2;
-  ctx.strokeRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
-  ctx.strokeStyle = "#ffdf65";
-  ctx.lineWidth = esp;
-  ctx.strokeRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
-  ctx.restore();
+// Efeito visual aplicado apenas na fotografia exportada.
+// Mantém o quadro original e o detector inalterados.
+function aplicarDesfoqueFoto(ctx, quadro, caixa, largura, altura) {
+  const raio = Math.max(5, Math.round(Math.min(largura, altura) * 0.025));
+  const fundo = document.createElement("canvas");
+  fundo.width = largura;
+  fundo.height = altura;
+  const fctx = fundo.getContext("2d");
+
+  // A versão reduzida funciona também em navegadores sem Canvas filter.
+  const reduzido = document.createElement("canvas");
+  reduzido.width = Math.max(1, Math.round(largura / raio));
+  reduzido.height = Math.max(1, Math.round(altura / raio));
+  const rctx = reduzido.getContext("2d");
+  rctx.imageSmoothingEnabled = true;
+  rctx.imageSmoothingQuality = "high";
+  rctx.drawImage(quadro, 0, 0, reduzido.width, reduzido.height);
+  fctx.imageSmoothingEnabled = true;
+  fctx.imageSmoothingQuality = "high";
+  fctx.drawImage(reduzido, 0, 0, largura, altura);
+
+  // Suaviza o fundo ainda mais, se o navegador oferecer esse recurso.
+  if (typeof ctx.filter === "string") {
+    ctx.save();
+    ctx.filter = `blur(${raio * 0.55}px)`;
+    // Expande levemente o fundo para evitar bordas transparentes.
+    const margem = raio * 2;
+    ctx.drawImage(fundo, -margem, -margem, largura + 2 * margem, altura + 2 * margem);
+    ctx.restore();
+  } else {
+    ctx.drawImage(fundo, 0, 0);
+  }
+
+  // Se a posição não estiver disponível, mantém somente o fundo desfocado.
+  if (!caixa || ![caixa.x, caixa.y, caixa.largura, caixa.altura].every(Number.isFinite) ||
+      caixa.largura <= 0 || caixa.altura <= 0) return;
+
+  const nitido = document.createElement("canvas");
+  nitido.width = largura;
+  nitido.height = altura;
+  const nctx = nitido.getContext("2d");
+  nctx.drawImage(quadro, 0, 0);
+  // Transição elíptica suave, sem desenhar contornos sobre o rosto.
+  const cx = caixa.x + caixa.largura / 2;
+  const cy = caixa.y + caixa.altura / 2;
+  const rx = caixa.largura * 0.88;
+  const ry = caixa.altura * 0.88;
+  nctx.save();
+  nctx.globalCompositeOperation = "destination-in";
+  nctx.translate(cx, cy);
+  nctx.scale(rx, ry);
+  const mascara = nctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  mascara.addColorStop(0, "rgba(0,0,0,1)");
+  mascara.addColorStop(0.82, "rgba(0,0,0,1)");
+  mascara.addColorStop(1, "rgba(0,0,0,0)");
+  nctx.fillStyle = mascara;
+  nctx.fillRect(-cx / rx, -cy / ry, largura / rx, altura / ry);
+  nctx.restore();
+  ctx.drawImage(nitido, 0, 0);
 }
 
 function obterAreaCaptura(largura, altura) {
@@ -887,8 +935,8 @@ function capturarFrameBase64(quadro, instanteCaptura, caixaVisual) {
   const largura = canvas.width;
   const altura = canvas.height;
 
-  // Copia o quadro preservado, sem capturar novamente o vídeo.
-  ctx.drawImage(quadro, 0, 0, largura, altura);
+  // Aplica o efeito somente na cópia de exportação, antes da moldura azul e do horário.
+  aplicarDesfoqueFoto(ctx, quadro, caixaVisual, largura, altura);
 
   // Data e hora da captura, no fuso de Brasília.
   const agora = instanteCaptura;
@@ -1156,9 +1204,6 @@ function capturarFrameBase64(quadro, instanteCaptura, caixaVisual) {
   );
 
   ctx.restore();
-
-  // Marca somente na cópia de exportação, nunca na imagem de entrada.
-  desenharCaixaVisual(ctx, caixaVisual, largura, altura);
 
   // Mantém qualidade e formato originais
   return canvas.toDataURL("image/jpeg", 0.7);
