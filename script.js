@@ -175,6 +175,78 @@ async function iniciarCamera(){
 
 }
 
+// Área central de captura: a moldura e o recorte usam a mesma geometria.
+const proporcaoAreaCaptura = { largura: 0.64, altura: 0.76 };
+let molduraCaptura = null;
+
+function obterAreaCaptura(largura, altura) {
+  const r = video.getBoundingClientRect();
+  const estilo = getComputedStyle(video);
+  const bordaX = parseFloat(estilo.borderLeftWidth) || 0;
+  const bordaY = parseFloat(estilo.borderTopWidth) || 0;
+  const w = r.width - bordaX - (parseFloat(estilo.borderRightWidth) || 0);
+  const h = r.height - bordaY - (parseFloat(estilo.borderBottomWidth) || 0);
+  if (!(w > 0 && h > 0 && largura > 0 && altura > 0)) return null;
+
+  // O CSS atual usa object-fit: cover e object-position central (padrão).
+  const escala = Math.max(w / largura, h / altura);
+  const deslocX = (w - largura * escala) / 2;
+  const deslocY = (h - altura * escala) / 2;
+  const xTela = w * (1 - proporcaoAreaCaptura.largura) / 2;
+  const yTela = h * (1 - proporcaoAreaCaptura.altura) / 2;
+  const x = Math.max(0, Math.ceil((xTela - deslocX) / escala));
+  const y = Math.max(0, Math.ceil((yTela - deslocY) / escala));
+  const fimX = Math.min(largura, Math.floor((w - xTela - deslocX) / escala));
+  const fimY = Math.min(altura, Math.floor((h - yTela - deslocY) / escala));
+  if (fimX <= x || fimY <= y) return null;
+  return {
+    x, y, largura: fimX - x, altura: fimY - y,
+    esquerdaTela: r.left + bordaX + deslocX + x * escala,
+    topoTela: r.top + bordaY + deslocY + y * escala,
+    larguraTela: (fimX - x) * escala,
+    alturaTela: (fimY - y) * escala
+  };
+}
+
+function atualizarMolduraCaptura(area) {
+  const container = video.parentElement;
+  if (!molduraCaptura) {
+    molduraCaptura = document.createElement("div");
+    molduraCaptura.setAttribute("aria-hidden", "true");
+    Object.assign(molduraCaptura.style, {
+      position: "absolute", pointerEvents: "none", boxSizing: "border-box",
+      border: "2px dashed rgba(255,255,255,0.95)", borderRadius: "12px",
+      boxShadow: "0 0 0 100vmax rgba(0,0,0,0.35)", zIndex: "9"
+    });
+    container.appendChild(molduraCaptura);
+    const subtitulo = document.querySelector(".subtitulo");
+    if (subtitulo) subtitulo.textContent = "Posicione seu rosto dentro da moldura";
+  }
+  if (!area) {
+    molduraCaptura.style.display = "none";
+    return;
+  }
+  const r = container.getBoundingClientRect();
+  Object.assign(molduraCaptura.style, {
+    display: "block",
+    left: (area.esquerdaTela - r.left) + "px",
+    top: (area.topoTela - r.top) + "px",
+    width: area.larguraTela + "px",
+    height: area.alturaTela + "px"
+  });
+}
+
+function sincronizarMolduraCaptura() {
+  atualizarMolduraCaptura(obterAreaCaptura(video.videoWidth, video.videoHeight));
+}
+video.addEventListener("loadedmetadata", sincronizarMolduraCaptura);
+video.addEventListener("resize", sincronizarMolduraCaptura);
+window.addEventListener("resize", sincronizarMolduraCaptura);
+if (typeof ResizeObserver !== "undefined") {
+  const observadorAreaCaptura = new ResizeObserver(sincronizarMolduraCaptura);
+  observadorAreaCaptura.observe(video);
+}
+
 video.addEventListener(
   'play',
   () => {
@@ -200,10 +272,34 @@ video.addEventListener(
 
         try {
 
+        // Preserva um único quadro para todo o ciclo.
+        if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+
+        const quadro = document.createElement("canvas");
+        quadro.width = video.videoWidth;
+        quadro.height = video.videoHeight;
+        const instanteCaptura = new Date();
+        quadro.getContext("2d").drawImage(video, 0, 0, quadro.width, quadro.height);
+
+        const areaCaptura = obterAreaCaptura(quadro.width, quadro.height);
+        atualizarMolduraCaptura(areaCaptura);
+        if (!areaCaptura) return;
+
+        // Somente os pixels dentro da área são encaminhados ao processamento.
+        // O quadro completo permanece intacto para a fotografia do registro.
+        const recorteCaptura = document.createElement("canvas");
+        recorteCaptura.width = areaCaptura.largura;
+        recorteCaptura.height = areaCaptura.altura;
+        recorteCaptura.getContext("2d").drawImage(
+          quadro, areaCaptura.x, areaCaptura.y,
+          areaCaptura.largura, areaCaptura.altura,
+          0, 0, recorteCaptura.width, recorteCaptura.height
+        );
+
         const deteccao =
           await faceapi
             .detectSingleFace(
-              video,
+              recorteCaptura,
               new faceapi.TinyFaceDetectorOptions({
                 inputSize: 416,
                 scoreThreshold: 0.6
@@ -344,7 +440,9 @@ if (
         id,
         nome,
         telefone,
-        tipoPessoa
+        tipoPessoa,
+        quadro,
+        instanteCaptura
       );
 
     }, 500);
@@ -378,7 +476,9 @@ async function processarPresenca(
   id,
   nome,
   telefone,
-  tipoPessoa
+  tipoPessoa,
+  quadro,
+  instanteCaptura
 ){
 
   if(processando){
@@ -391,7 +491,9 @@ processando = true;
   id,
   nome,
   telefone,
-  tipoPessoa
+  tipoPessoa,
+  quadro,
+  instanteCaptura
 );
 
   await new Promise(
@@ -504,12 +606,12 @@ else {
 
 }
 
-async function registrarPresenca(id, nome, telefone, tipoPessoa) {
+async function registrarPresenca(id, nome, telefone, tipoPessoa, quadro, instanteCaptura) {
 
   try {
 
     const imagem =
-      capturarFrameBase64();
+      capturarFrameBase64(quadro, instanteCaptura);
 
     await fetch(APPS_SCRIPT_URL, {
       method: "POST",
@@ -699,23 +801,23 @@ function mostrarStatus(titulo, nome, cor){
 
 
 
-function capturarFrameBase64() {
+function capturarFrameBase64(quadro, instanteCaptura) {
 
   const canvas = document.createElement("canvas");
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+  canvas.width = quadro.width;
+  canvas.height = quadro.height;
 
   const ctx = canvas.getContext("2d");
 
   const largura = canvas.width;
   const altura = canvas.height;
 
-  // Fotografia original
-  ctx.drawImage(video, 0, 0, largura, altura);
+  // Copia o quadro preservado, sem capturar novamente o vídeo.
+  ctx.drawImage(quadro, 0, 0, largura, altura);
 
-  // Data e hora no fuso de Brasília
-  const agora = new Date();
+  // Data e hora da captura, no fuso de Brasília.
+  const agora = instanteCaptura;
 
   const data = new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo",
