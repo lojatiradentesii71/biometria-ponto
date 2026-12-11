@@ -33,6 +33,92 @@ let faceMatcher = null;
 
 let ultimoEnviado = "";
 
+// Cache administrativo: somente presenças confirmadas, sem dados biométricos.
+const CHAVE_CACHE_PRESENCA = "presenca.confirmada.v1";
+const VALIDADE_CONTEXTO = 60000;
+let contextoPresenca = null;
+let contextoAtualizado = 0;
+let ultimaConsultaContexto = 0;
+let consultaContexto = null;
+let sequenciaContexto = 0;
+let sequenciaAplicada = 0;
+let presencasConfirmadas = new Set();
+
+function diaPresenca() {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric"
+  }).format(new Date());
+}
+
+function chavePresenca(id, tipoPessoa) {
+  return JSON.stringify([String(tipoPessoa), String(id)]);
+}
+
+function contextoValido() {
+  return contextoPresenca && contextoPresenca.sessao &&
+    contextoPresenca.dia === diaPresenca() &&
+    Date.now() - contextoAtualizado < VALIDADE_CONTEXTO;
+}
+
+function aplicarContextoPresenca(dados, sequencia) {
+  if (sequencia < sequenciaAplicada || !dados || typeof dados.dia !== "string" ||
+      typeof dados.sessao !== "string") return false;
+  sequenciaAplicada = sequencia;
+  const mudou = !contextoPresenca || contextoPresenca.dia !== dados.dia ||
+    contextoPresenca.sessao !== dados.sessao;
+  contextoPresenca = { dia: dados.dia, sessao: dados.sessao };
+  contextoAtualizado = Date.now();
+  if (mudou) {
+    ultimoEnviado = "";
+    presencasConfirmadas = new Set();
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_CACHE_PRESENCA) || "null");
+      if (dados.sessao && salvo && salvo.dia === dados.dia &&
+          salvo.sessao === dados.sessao && Array.isArray(salvo.ids)) {
+        presencasConfirmadas = new Set(salvo.ids.filter(x => typeof x === "string"));
+      } else {
+        localStorage.removeItem(CHAVE_CACHE_PRESENCA);
+      }
+    } catch (_) { /* O cache em memória continua funcionando. */ }
+  }
+  return true;
+}
+
+function memorizarPresenca(id, tipoPessoa) {
+  if (!contextoValido()) return;
+  presencasConfirmadas.add(chavePresenca(id, tipoPessoa));
+  try {
+    localStorage.setItem(CHAVE_CACHE_PRESENCA, JSON.stringify({
+      ...contextoPresenca, ids: [...presencasConfirmadas]
+    }));
+  } catch (_) { /* Armazenamento local indisponível: usa memória. */ }
+}
+
+async function consultarContextoPresenca(id, tipoPessoa) {
+  const sequencia = ++sequenciaContexto;
+  const parametros = new URLSearchParams({ acao: "presencaContexto" });
+  if (id !== undefined) {
+    parametros.set("id", String(id));
+    parametros.set("tipoPessoa", String(tipoPessoa));
+  }
+  const resposta = await fetch(APPS_SCRIPT_URL + "?" + parametros, { cache: "no-store" });
+  if (!resposta.ok) throw new Error("Contexto de presença indisponível");
+  const dados = await resposta.json();
+  if (!dados || typeof dados.dia !== "string" || typeof dados.sessao !== "string") {
+    throw new Error("Contexto de presença inválido");
+  }
+  const aplicado = aplicarContextoPresenca(dados, sequencia);
+  return { dados, aplicado };
+}
+
+function atualizarContextoPresenca() {
+  if (consultaContexto || Date.now() - ultimaConsultaContexto < 60000) return;
+  ultimaConsultaContexto = Date.now();
+  consultaContexto = consultarContextoPresenca()
+    .catch(err => console.warn("Cache de presença indisponível:", err))
+    .finally(() => { consultaContexto = null; });
+}
+
 let processando = false;
 
 let bloqueado = false;
@@ -124,6 +210,7 @@ faceMatcher =
   resultado.innerHTML =
   'Aguardando reconhecimento...';
 
+  atualizarContextoPresenca();
   iniciarCamera();
 
 }
@@ -180,6 +267,7 @@ async function iniciarCamera(){
 const proporcaoAreaCaptura = { largura: 0.64, altura: 0.76 };
 let molduraCaptura = null;
 let molduraRosto = null;
+let etiquetaPresenca = null;
 
 // Anotação visual do resultado do detector existente, sem alterar a identificação.
 function obterCaixaVisual(box, area) {
@@ -196,6 +284,7 @@ function obterCaixaVisual(box, area) {
 }
 
 function mostrarMolduraRosto(caixa, area) {
+  if (etiquetaPresenca) { etiquetaPresenca.textContent = ""; etiquetaPresenca.style.display = "none"; }
   if (!caixa || !area) {
     if (molduraRosto) molduraRosto.style.display = "none";
     return;
@@ -209,6 +298,14 @@ function mostrarMolduraRosto(caixa, area) {
       border: "3px solid #ffdf65", borderRadius: "6px", zIndex: "10",
       boxShadow: "0 0 0 1px rgba(0,0,0,.7)"
     });
+    etiquetaPresenca = document.createElement("span");
+    Object.assign(etiquetaPresenca.style, {
+      position: "absolute", left: "50%", top: "100%", transform: "translateX(-50%)",
+      marginTop: "3px", padding: "4px 7px", borderRadius: "4px", background: "#ffdf65",
+      color: "#171717", font: "600 12px/1.25 sans-serif", textAlign: "center",
+      minWidth: "100%", maxWidth: "180px", width: "max-content", display: "none"
+    });
+    molduraRosto.appendChild(etiquetaPresenca);
     container.appendChild(molduraRosto);
   }
   const r = container.getBoundingClientRect();
@@ -375,6 +472,7 @@ video.addEventListener(
         if (bloqueado || processando || cicloEmAndamento) return;
 
         cicloEmAndamento = true;
+        atualizarContextoPresenca();
 
         try {
 
@@ -432,6 +530,8 @@ video.addEventListener(
   );
 
        if (!deteccao) {
+
+  ultimoEnviado = "";
 
   scanner.classList.remove(
     "ativo"
@@ -523,6 +623,17 @@ if (
   diferencaSegundo >= margemMinima
 ) {
 
+  const chaveAtual = chavePresenca(id, tipoPessoa);
+  if (contextoValido() && presencasConfirmadas.has(chaveAtual)) {
+    if (etiquetaPresenca && molduraRosto && molduraRosto.style.display !== "none") {
+      etiquetaPresenca.textContent = nome;
+      etiquetaPresenca.style.display = "block";
+    }
+    resultado.textContent = "✓ Presença já registrada — " + nome;
+    ultimoEnviado = "";
+    return;
+  }
+
   resultado.innerHTML =
   `
   <div class="cardReconhecido">
@@ -542,11 +653,12 @@ if (
   </div>
   `;
 
-  if (ultimoEnviado !== id) {
+  const chaveTentativa = JSON.stringify([diaPresenca(), contextoPresenca?.sessao || "", chaveAtual]);
+  if (ultimoEnviado !== chaveTentativa) {
 
     bloqueado = true;
 
-    ultimoEnviado = id;
+    ultimoEnviado = chaveTentativa;
 
     mostrarProcessando(nome);
 
@@ -568,6 +680,7 @@ if (
 
 } else {
 
+  ultimoEnviado = "";
   resultado.innerHTML =
     "Pessoa não cadastrada";
 
@@ -623,30 +736,24 @@ processando = true;
 
   try {
 
-    const resposta =
-(
-  await fetch(
-    APPS_SCRIPT_URL +
-    "?acao=status&id=" +
-    encodeURIComponent(id)
-  )
-  .then(r => r.text())
-).trim();
-
-    
-const partes =
-  resposta.split("|");
-
-const idStatus =
-  partes[0];
-
-const status =
-  String(partes[1] || "")
-    .replace(/\r/g, "")
-    .replace(/\n/g, "")
-    .trim()
-    .toUpperCase();
-
+    let idStatus = "";
+    let status = "";
+    try {
+      const { dados, aplicado } = await consultarContextoPresenca(id, tipoPessoa);
+      idStatus = String(dados.id || "");
+      status = String(dados.status || "").trim().toUpperCase();
+      if (aplicado && idStatus === String(id) && dados.confirmado === true &&
+          (status === "OK" || status === "DUPLICADO")) {
+        memorizarPresenca(id, tipoPessoa);
+      }
+    } catch (err) {
+      // Compatibilidade com a implantação anterior; não alimenta o cache.
+      const resposta = (await fetch(APPS_SCRIPT_URL + "?acao=status&id=" +
+        encodeURIComponent(id), { cache: "no-store" }).then(r => r.text())).trim();
+      const partes = resposta.split("|");
+      idStatus = partes[0];
+      status = String(partes[1] || "").trim().toUpperCase();
+    }
 
 await new Promise(r => setTimeout(r, 100)); //Tentando reduzir o tempo de "Precessando" reduziu de 1000 para 100
 
