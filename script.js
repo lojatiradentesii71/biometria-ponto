@@ -130,6 +130,7 @@ faceMatcher =
 
 async function iniciarCamera(){
 
+  mostrarMolduraRosto(null);
   try {
 
     if (video.srcObject) {
@@ -178,6 +179,62 @@ async function iniciarCamera(){
 // Área central de captura: a moldura e o recorte usam a mesma geometria.
 const proporcaoAreaCaptura = { largura: 0.64, altura: 0.76 };
 let molduraCaptura = null;
+let molduraRosto = null;
+
+// Anotação visual do resultado do detector existente, sem alterar a identificação.
+function obterCaixaVisual(box, area) {
+  if (!box || !area) return null;
+  const { x, y, width, height } = box;
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return null;
+  const esquerda = Math.max(0, x);
+  const topo = Math.max(0, y);
+  const direita = Math.min(area.largura, x + width);
+  const base = Math.min(area.altura, y + height);
+  if (direita <= esquerda || base <= topo) return null;
+  return { x: area.x + esquerda, y: area.y + topo,
+    largura: direita - esquerda, altura: base - topo };
+}
+
+function mostrarMolduraRosto(caixa, area) {
+  if (!caixa || !area) {
+    if (molduraRosto) molduraRosto.style.display = "none";
+    return;
+  }
+  const container = video.parentElement;
+  if (!molduraRosto) {
+    molduraRosto = document.createElement("div");
+    molduraRosto.setAttribute("aria-hidden", "true");
+    Object.assign(molduraRosto.style, {
+      position: "absolute", pointerEvents: "none", boxSizing: "border-box",
+      border: "3px solid #ffdf65", borderRadius: "6px", zIndex: "10",
+      boxShadow: "0 0 0 1px rgba(0,0,0,.7)"
+    });
+    container.appendChild(molduraRosto);
+  }
+  const r = container.getBoundingClientRect();
+  const escalaX = area.larguraTela / area.largura;
+  const escalaY = area.alturaTela / area.altura;
+  Object.assign(molduraRosto.style, {
+    display: "block",
+    left: (area.esquerdaTela - r.left + (caixa.x - area.x) * escalaX) + "px",
+    top: (area.topoTela - r.top + (caixa.y - area.y) * escalaY) + "px",
+    width: (caixa.largura * escalaX) + "px",
+    height: (caixa.altura * escalaY) + "px"
+  });
+}
+
+function desenharCaixaVisual(ctx, caixa, largura, altura) {
+  if (!caixa) return;
+  const esp = Math.max(2, Math.min(largura, altura) * 0.005);
+  ctx.save();
+  ctx.strokeStyle = "rgba(0,0,0,0.85)";
+  ctx.lineWidth = esp * 2;
+  ctx.strokeRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
+  ctx.strokeStyle = "#ffdf65";
+  ctx.lineWidth = esp;
+  ctx.strokeRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
+  ctx.restore();
+}
 
 function obterAreaCaptura(largura, altura) {
   const r = video.getBoundingClientRect();
@@ -237,6 +294,7 @@ function atualizarMolduraCaptura(area) {
 }
 
 function sincronizarMolduraCaptura() {
+  mostrarMolduraRosto(null);
   atualizarMolduraCaptura(obterAreaCaptura(video.videoWidth, video.videoHeight));
 }
 video.addEventListener("loadedmetadata", sincronizarMolduraCaptura);
@@ -273,7 +331,7 @@ video.addEventListener(
         try {
 
         // Preserva um único quadro para todo o ciclo.
-        if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+        if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) { mostrarMolduraRosto(null); return; }
 
         const quadro = document.createElement("canvas");
         quadro.width = video.videoWidth;
@@ -283,7 +341,8 @@ video.addEventListener(
 
         const areaCaptura = obterAreaCaptura(quadro.width, quadro.height);
         atualizarMolduraCaptura(areaCaptura);
-        if (!areaCaptura) return;
+        if (!areaCaptura) { mostrarMolduraRosto(null); return; }
+        const streamDoQuadro = video.srcObject;
 
         // Somente os pixels dentro da área são encaminhados ao processamento.
         // O quadro completo permanece intacto para a fotografia do registro.
@@ -307,6 +366,15 @@ video.addEventListener(
             )
             .withFaceLandmarks()
             .withFaceDescriptor();
+
+        // Apenas desenha a caixa já fornecida pelo detector, no quadro original.
+        const caixaVisual = obterCaixaVisual(deteccao?.detection?.box, areaCaptura);
+        if (video.srcObject === streamDoQuadro && video.readyState >= 2 &&
+            video.videoWidth === quadro.width && video.videoHeight === quadro.height) {
+          const areaAtual = obterAreaCaptura(quadro.width, quadro.height);
+          const mesmaArea = areaAtual && ["x", "y", "largura", "altura"].every(k => areaAtual[k] === areaCaptura[k]);
+          mostrarMolduraRosto(mesmaArea ? caixaVisual : null, areaAtual);
+        }
 
         if (bloqueado || processando) return;
 
@@ -442,7 +510,8 @@ if (
         telefone,
         tipoPessoa,
         quadro,
-        instanteCaptura
+        instanteCaptura,
+        caixaVisual
       );
 
     }, 500);
@@ -457,6 +526,7 @@ if (
 }
 
         } catch (err) {
+          mostrarMolduraRosto(null);
           console.error("Erro no ciclo de processamento:", err);
         } finally {
           cicloEmAndamento = false;
@@ -478,7 +548,8 @@ async function processarPresenca(
   telefone,
   tipoPessoa,
   quadro,
-  instanteCaptura
+  instanteCaptura,
+  caixaVisual
 ){
 
   if(processando){
@@ -493,7 +564,8 @@ processando = true;
   telefone,
   tipoPessoa,
   quadro,
-  instanteCaptura
+  instanteCaptura,
+  caixaVisual
 );
 
   await new Promise(
@@ -606,12 +678,12 @@ else {
 
 }
 
-async function registrarPresenca(id, nome, telefone, tipoPessoa, quadro, instanteCaptura) {
+async function registrarPresenca(id, nome, telefone, tipoPessoa, quadro, instanteCaptura, caixaVisual) {
 
   try {
 
     const imagem =
-      capturarFrameBase64(quadro, instanteCaptura);
+      capturarFrameBase64(quadro, instanteCaptura, caixaVisual);
 
     await fetch(APPS_SCRIPT_URL, {
       method: "POST",
@@ -759,6 +831,8 @@ function mostrarProcessando(nome){
 
 function esconderProcessando(){
 
+  mostrarMolduraRosto(null);
+
   document
     .getElementById(
       "processando"
@@ -801,7 +875,7 @@ function mostrarStatus(titulo, nome, cor){
 
 
 
-function capturarFrameBase64(quadro, instanteCaptura) {
+function capturarFrameBase64(quadro, instanteCaptura, caixaVisual) {
 
   const canvas = document.createElement("canvas");
 
@@ -1082,6 +1156,9 @@ function capturarFrameBase64(quadro, instanteCaptura) {
   );
 
   ctx.restore();
+
+  // Marca somente na cópia de exportação, nunca na imagem de entrada.
+  desenharCaixaVisual(ctx, caixaVisual, largura, altura);
 
   // Mantém qualidade e formato originais
   return canvas.toDataURL("image/jpeg", 0.7);
