@@ -27,6 +27,8 @@ const somErro =
 
 let intervaloReconhecimento = null;
 
+let cicloEmAndamento = false;
+
 let faceMatcher = null;
 
 let ultimoEnviado = "";
@@ -192,7 +194,11 @@ video.addEventListener(
 
         if (!faceMatcher) return;
 
-        if (bloqueado) return;
+        if (bloqueado || processando || cicloEmAndamento) return;
+
+        cicloEmAndamento = true;
+
+        try {
 
         const deteccao =
           await faceapi
@@ -205,6 +211,8 @@ video.addEventListener(
             )
             .withFaceLandmarks()
             .withFaceDescriptor();
+
+        if (bloqueado || processando) return;
 
         const scanner =
   document.querySelector(
@@ -349,6 +357,12 @@ if (
     "Pessoa não cadastrada";
 
 }
+
+        } catch (err) {
+          console.error("Erro no ciclo de processamento:", err);
+        } finally {
+          cicloEmAndamento = false;
+        }
 
       },
 
